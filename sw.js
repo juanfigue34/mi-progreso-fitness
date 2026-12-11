@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-progreso-fitness-v7-media-unique';
+const CACHE_NAME = 'mi-progreso-fitness-v8-media-fix';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML: comprobar primero si hay una versión nueva; usar caché si no hay conexión.
+  // La navegación usa primero la versión publicada; si no hay conexión, usa la caché.
   if (request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
     event.respondWith(fetch(request).then(response => {
       if (response && response.ok) {

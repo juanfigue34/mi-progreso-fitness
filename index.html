@@ -96,64 +96,103 @@ const mediaAliases={
 };
 function mediaSearchName(name){return mediaAliases[name]||name;}
 function exerciseDiagram(name){
- const lower=name.toLowerCase();let action='Movimiento controlado',cue1='Mantén el tronco estable',cue2='Muévete sin dolor';
- if(/press|extensión|elevación|curl|apertura/.test(lower)){action='Empuja o eleva';cue1='Controla la subida y la bajada';cue2='No uses impulso';}
- if(/remo|jalón|pájaros/.test(lower)){action='Tira hacia el cuerpo';cue1='Lleva los codos hacia atrás';cue2='Evita balancear el tronco';}
- if(/prensa|sentadilla|pierna|femoral/.test(lower)){action='Flexiona y extiende';cue1='Mantén la espalda apoyada';cue2='Usa un rango cómodo';}
- if(/pallof|bird dog|plancha|dead bug/.test(lower)){action='Estabiliza el tronco';cue1='Respira con normalidad';cue2='Evita arquear la zona lumbar';}
- return `<svg class="media-illustration" viewBox="0 0 340 210" role="img" aria-label="Esquema ilustrativo de ${escapeHtml(name)}"><rect width="340" height="210" rx="14" fill="#f4f7fb"/><text x="170" y="25" text-anchor="middle" fill="#18283c" font-size="13" font-weight="700">ESQUEMA DE MOVIMIENTO</text><circle cx="170" cy="62" r="16" fill="#78aaff" stroke="#18283c" stroke-width="3"/><path d="M170 79 L170 133 M170 93 L125 112 M170 93 L215 112 M170 133 L140 174 M170 133 L200 174" fill="none" stroke="#18283c" stroke-width="9" stroke-linecap="round"/><path d="M104 108 L125 112 L115 128 M236 108 L215 112 L225 128" fill="none" stroke="#35a77b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 178 H250" stroke="#9aa9bb" stroke-width="3"/><text x="170" y="195" text-anchor="middle" fill="#18283c" font-size="12">${escapeHtml(action)}</text></svg><p class="media-note"><b>${escapeHtml(cue1)}.</b> ${escapeHtml(cue2)}. Este dibujo es orientativo, no sustituye una demostración técnica real.</p>`;
+ const n=String(name||'').toLowerCase();
+ let type='general', title='Movimiento controlado', cue='Mantén el cuerpo estable y controla ambas fases.';
+ if(/apertura|fly/.test(n)){type='chestfly';title='Apertura de pecho';cue='Abre y junta los brazos con los codos ligeramente flexionados.';}
+ else if(/inclinado/.test(n)){type='chestincline';title='Press inclinado';cue='Empuja en diagonal manteniendo la espalda apoyada.';}
+ else if(/press de pecho|flexion|pecho/.test(n)){type='chest';title='Empuje de pecho';cue='Empuja al frente sin despegar la espalda del apoyo.';}
+ else if(/elevacion lateral/.test(n)){type='lateral';title='Elevación lateral';cue='Eleva los brazos hacia los lados hasta una altura cómoda.';}
+ else if(/hombro|press.*hombro/.test(n)){type='shoulder';title='Press de hombros';cue='Empuja hacia arriba sin arquear la espalda.';}
+ else if(/triceps/.test(n)){type='triceps';title='Extensión de codo';cue='Mantén los codos estables y extiende sin balancear el tronco.';}
+ else if(/pajaro|reverse fly/.test(n)){type='reversefly';title='Apertura posterior';cue='Abre los brazos hacia atrás sin elevar los hombros.';}
+ else if(/jalon/.test(n)){type='pulldown';title='Jalón al pecho';cue='Lleva la barra hacia la parte alta del pecho sin balancearte.';}
+ else if(/remo|espalda/.test(n)){type='pull';title='Remo';cue='Lleva los codos hacia atrás sin impulsarte con el tronco.';}
+ else if(/martillo/.test(n)){type='hammer';title='Curl martillo';cue='Mantén las palmas enfrentadas y los codos cerca del cuerpo.';}
+ else if(/curl.*biceps/.test(n)){type='curl';title='Curl de bíceps';cue='Mantén los codos cerca del cuerpo y evita el impulso.';}
+ else if(/prensa|sentadilla/.test(n)){type='legpress';title='Flexión y extensión de piernas';cue='Baja solo hasta un rango cómodo y conserva la espalda apoyada.';}
+ else if(/extension de cuadriceps/.test(n)){type='legext';title='Extensión de rodilla';cue='Extiende la rodilla de forma controlada, sin lanzar la pierna.';}
+ else if(/femoral/.test(n)){type='legcurl';title='Flexión de rodilla';cue='Flexiona la rodilla sin levantar la cadera ni arquear la espalda.';}
+ else if(/gemelo/.test(n)){type='calf';title='Elevación de talones';cue='Sube y baja los talones lentamente, con apoyo si lo necesitas.';}
+ else if(/bird dog/.test(n)){type='birddog';title='Bird dog';cue='Extiende brazo y pierna contrarios sin girar la pelvis.';}
+ else if(/plancha/.test(n)){type='sideplank';title='Plancha lateral';cue='Mantén hombro, cadera y rodilla alineados.';}
+ else if(/pallof/.test(n)){type='pallof';title='Pallof press';cue='Extiende los brazos al frente resistiendo la rotación.';}
+ else if(/dead bug/.test(n)){type='deadbug';title='Dead bug';cue='Extiende brazo y pierna contrarios manteniendo la zona lumbar estable.';}
+ const head=`<rect width="360" height="230" rx="16" fill="#f4f7fb"/><text x="180" y="24" text-anchor="middle" fill="#18283c" font-size="13" font-weight="700">${escapeHtml(name)}</text><text x="95" y="48" text-anchor="middle" fill="#52647b" font-size="11">INICIO</text><text x="265" y="48" text-anchor="middle" fill="#52647b" font-size="11">FINAL</text><path d="M180 55V205" stroke="#d7e0ea" stroke-width="1.5"/>`;
+ const person=(x,pose)=>{
+  const blue='#78aaff',dark='#18283c',green='#35a77b',grey='#9aa9bb';
+  if(type==='chestfly')return `<g transform="translate(${x},0)"><circle cx="0" cy="76" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 88v48m0-28l${pose?'-35 -4':'-22 20'}m0 0l-5 8m27-28l${pose?'35 -4':'22 20'}m0 0l5 8M0 136l-14 34m14-34l14 34" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M-48 178h96" stroke="${grey}" stroke-width="5"/></g>`;
+  if(type==='chestincline')return `<g transform="translate(${x},0)"><path d="M-42 164l55 -50" stroke="${grey}" stroke-width="7"/><circle cx="-8" cy="80" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="0 90l20 35m-20-25l${pose?'28 -25':'-22 12'}m22-12l${pose?'-28 -25':'22 12'}m-2 50l-20 25m20-25l28 25" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M-50 178h100" stroke="${grey}" stroke-width="5"/></g>`;
+  if(type==='lateral')return `<g transform="translate(${x},0)"><circle cx="0" cy="72" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="0 84v55m0-35l${pose?'-38 -22':'-18 10'}m0 0l-6 -7m24-3l${pose?'38 -22':'18 10'}m0 0l6 -7m-24 57l-13 31m13-31l13 31" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M-48 180h96" stroke="${grey}" stroke-width="4"/></g>`;
+  if(type==='chest')return `<g transform="translate(${x},0)"><path d="M-43 166h86M-25 164v-58h50v58" fill="none" stroke="${grey}" stroke-width="6"/><circle cx="-4" cy="75" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M-4 86v42m0-26l${pose?'-30 -8':'-20 18'}m20-18l${pose?'30 -8':'20 18'}m-20 34l-12 35m12-35l20 35" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M${pose?'-39 64':'-29 113'} ${pose?'l-8 -5':'l-8 -5'} M${pose?'39 64':'29 113'} ${pose?'l8 -5':'l8 -5'}" stroke="${green}" stroke-width="3" fill="none"/></g>`;
+  if(type==='shoulder')return `<g transform="translate(${x},0)"><path d="M-38 169h76" stroke="${grey}" stroke-width="6"/><circle cx="0" cy="75" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 86v52m0-34L${pose?'32':'20'} ${pose?'62':'120'}m0 0l${pose?'2':'5'} ${pose?' -22':'18'} M0 104L${pose?'-32':'-20'} ${pose?'62':'120'}m0 0l${pose?'-2':'-5'} ${pose?' -22':'18'} M0 138l-14 31m14-31l14 31" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M${pose?'-37 55':'-26 116'}v-10m74-51v-10" stroke="${green}" stroke-width="3"/></g>`;
+  if(type==='triceps')return `<g transform="translate(${x},0)"><circle cx="0" cy="72" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 84v57m0-35l-22 15m22-15l${pose?'28 35':'28 -5'}m0 0l0 ${pose?'20':'-25'}m-28 0l-12 32m12-32l15 32" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M35 52v125" stroke="${grey}" stroke-width="4"/><path d="M29 ${pose?155:90}h12" stroke="${green}" stroke-width="4"/></g>`;
+  if(type==='pulldown')return `<g transform="translate(${x},0)"><path d="M-48 55h96M-40 55v120M40 55v120" stroke="${grey}" stroke-width="5" fill="none"/><circle cx="0" cy="88" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="0 100v42m0-28l${pose?'-27 -22':'-35 -2'}m0 0l-5 -8m32 10l${pose?'27 -22':'35 -2'}m0 0l5 -8m-32 50l-12 29m12-29l12 29" stroke="${dark}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M-40 ${pose?68:58}h80" stroke="${green}" stroke-width="4"/></g>`;
+  if(type==='reversefly')return `<g transform="translate(${x},0)"><circle cx="0" cy="75" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="0 87l-8 50m0-28l${pose?'-36 -18':'-20 18'}m0 0l-8 0m28-18l${pose?'36 -18':'20 18'}m0 0l8 0m-28 28l-13 34m13-34l15 34" stroke="${dark}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M-48 180h96" stroke="${grey}" stroke-width="4"/></g>`;
+  if(type==='pull')return `<g transform="translate(${x},0)"><circle cx="-7" cy="77" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M-7 89l7 45m0-30l${pose?'-25 0':'-35 -22'}m35 22l${pose?'25 0':'35 -22'}m-35 30l-13 39m13-39l17 39" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M${pose?'-32':'-42'} ${pose?105:62}h${pose?64:84}m0 0v65" stroke="${green}" stroke-width="3" fill="none"/><path d="M-48 177h96" stroke="${grey}" stroke-width="5"/></g>`;
+  if(type==='hammer')return `<g transform="translate(${x},0)"><circle cx="0" cy="72" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="0 84v55m0-35l-22 25m22-25l${pose?'24 -30':'22 25'}m-22 0l-4 10m26-10l0 -12m-22 47l-12 31m12-31l16 31" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><rect x="${pose?23:19}" y="${pose?76:104}" width="9" height="18" rx="3" fill="${grey}"/></g>`;
+  if(type==='curl')return `<g transform="translate(${x},0)"><circle cx="0" cy="72" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 84v55m0-35l-23 24m23-24l${pose?'26 -5':'23 24'}m-23 35l-12 31m12-31l16 31" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M${pose?28:23} ${pose?73:108}l8 -8" stroke="${green}" stroke-width="4"/><circle cx="${pose?35:31}" cy="${pose?65:100}" r="5" fill="${grey}"/></g>`;
+  if(type==='legpress')return `<g transform="translate(${x},0)"><path d="M-43 167h70v-55h-48" fill="none" stroke="${grey}" stroke-width="7"/><circle cx="-27" cy="88" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M-18 97l22 25l${pose?'38 -10':'18 30'}l${pose?'30 0':'-15 18'}" fill="none" stroke="${dark}" stroke-width="8" stroke-linecap="round"/><path d="M${pose?72:38} 83v75" stroke="${grey}" stroke-width="6"/><path d="M${pose?45:30} ${pose?110:155}l${pose?27:-5} ${pose?0:-35}" stroke="${green}" stroke-width="4" fill="none"/></g>`;
+  if(type==='legext'||type==='legcurl')return `<g transform="translate(${x},0)"><path d="M-42 135h70v-7h-70" stroke="${grey}" stroke-width="7" fill="none"/><circle cx="-23" cy="83" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M-14 93l28 38l${type==='legext'?(pose?'42 0':'18 30'):(pose?'18 30':'42 0')}" fill="none" stroke="${dark}" stroke-width="8" stroke-linecap="round"/><path d="M${pose?58:38} ${type==='legext'?'130':'160'}l12 0" stroke="${green}" stroke-width="4"/><path d="M-42 169h92" stroke="${grey}" stroke-width="5"/></g>`;
+  if(type==='birddog'||type==='sideplank'||type==='pallof'||type==='deadbug')return `<g transform="translate(${x},0)"><circle cx="-18" cy="${type==='sideplank'?104:92}" r="9" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M-8 100h48m-30 0l${type==='birddog'?(pose?'-30 -20':'-12 22'):type==='pallof'?(pose?'38 0':'18 0'):'-10 22'}m0 0l${type==='birddog'?(pose?'28 20':'-5 12'):'-10 28'}m10-50l${type==='birddog'?(pose?'34 -15':'-16 -12'):type==='pallof'?(pose?'34 0':'12 0'):'20 -24'}" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M-55 175h110" stroke="${grey}" stroke-width="4"/><path d="${pose?'-25 60':'-35 60'}h${type==='pallof'?65:45}" stroke="${green}" stroke-width="3" fill="none"/></g>`;
+  if(type==='calf')return `<g transform="translate(${x},0)"><circle cx="0" cy="68" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 80v57m0-32l-18 17m18-17l18 17m-18 15l-12 32m12-32l${pose?'16 20':'12 32'}" stroke="${dark}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-35 183h70" stroke="${grey}" stroke-width="4"/><path d="M${pose?18:12} ${pose?175:165}l8 -10" stroke="${green}" stroke-width="3"/></g>`;
+  return `<g transform="translate(${x},0)"><circle cx="0" cy="72" r="10" fill="${blue}" stroke="${dark}" stroke-width="2"/><path d="M0 84v48m0-28l${pose?'-28 -20':'-22 18'}m0 0l-9 -7m37-11l${pose?'28 -20':'22 18'}m0 0l9 -7M0 132l-15 38m15-38l${pose?'28 8':'15 38'}" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M-48 180h96" stroke="${grey}" stroke-width="4"/></g>`;
+ };
+ const arrow=`<path d="M145 112h70m-9 -7l9 7l-9 7" stroke="#35a77b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ return `<svg class="media-illustration" viewBox="0 0 360 230" role="img" aria-label="Demostración ilustrada de ${escapeHtml(name)}: posición inicial y final">${head}${person(95,0)}${person(265,1)}${arrow}</svg><p class="media-note"><b>${escapeHtml(title)}.</b> ${escapeHtml(cue)} Es una guía visual simplificada; no sustituye una demostración profesional.</p>`;
 }
 async function loadWgerMedia(name){
  const search=mediaSearchName(name);
  if(Object.prototype.hasOwnProperty.call(wgerMediaCache,search))return wgerMediaCache[search];
- const url='https://wger.de/api/v2/exerciseinfo/?language=2&limit=100&search='+encodeURIComponent(search);
- const response=await fetch(url,{headers:{'Accept':'application/json'}});
- if(!response.ok)throw new Error('Biblioteca de ejercicios no disponible');
- const data=await response.json();
- const list=Array.isArray(data.results)?data.results:[];
  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
- const terms=norm(search).split(' ').filter(x=>x.length>2);
- const scored=list.map(item=>{
-  const names=(item.translations||[]).map(t=>t.name||'').concat(item.name||'').filter(Boolean);
-  const normalized=names.map(norm);
-  const hay=normalized.join(' ');
-  const score=terms.filter(t=>hay.split(' ').includes(t)).length;
-  const exact=normalized.some(n=>n===norm(search));
-  return {item,score,exact};
- }).filter(x=>x.score>=Math.max(terms.length>=2?2:1,Math.ceil(terms.length*.6)))
-   .sort((a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score);
- // No usar list[0] como fallback: esa era la causa de imágenes ajenas/repetidas.
- const best=scored[0]?.item||null;
+ const variants=[search,name].filter((v,i,a)=>v&&a.indexOf(v)===i);
+ let best=null,bestScore=0;
+ for(const variant of variants){
+  const url='https://wger.de/api/v2/exerciseinfo/?language=2&limit=100&search='+encodeURIComponent(variant);
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)continue;
+  const data=await response.json();
+  const list=Array.isArray(data.results)?data.results:[];
+  const terms=norm(variant).split(' ').filter(x=>x.length>2);
+  for(const item of list){
+   const names=(item.translations||[]).map(t=>t.name||'').concat(item.name||'',(item.aliases||[]).map(a=>a.alias||a.name||'')).filter(Boolean);
+   const normalized=names.map(norm),hay=normalized.join(' ');
+   const score=terms.filter(t=>hay.split(' ').includes(t)).length;
+   const exact=normalized.some(n=>n===norm(variant));
+   const hasMedia=(item.images||[]).length||(item.videos||[]).length;
+   const weighted=score+(exact?3:0)+(hasMedia?1:0);
+   if(score>=Math.max(1,Math.ceil(terms.length*.5))&&weighted>bestScore){best=item;bestScore=weighted;}
+  }
+  if(best&&bestScore>=terms.length+3)break;
+ }
  wgerMediaCache[search]=best;
  return best;
 }
-function mediaUrls(item,key){return (item?.[key]||[]).map(x=>typeof x==='string'?x:(x.image||x.video||x.url||'')).filter(Boolean);}
+function mediaUrls(item,key){
+ return [...new Set((item?.[key]||[]).map(x=>typeof x==='string'?x:(x.image||x.video||x.url||x.thumbnails?.original||x.thumbnails?.medium||'')).filter(Boolean).map(src=>{try{return new URL(src,'https://wger.de').href;}catch{return '';}}).filter(src=>/^https?:\/\//i.test(src)))];
+}
 function showExerciseMedia(exerciseName,kind){
  const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
- const heading=kind==='image'?'Imágenes':'Video demostrativo';
- backdrop.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="row"><h2>${heading}: ${escapeHtml(exerciseName)}</h2><button id="closeMedia">Cerrar</button></div><p class="media-note">Buscando material específico del ejercicio en la biblioteca abierta wger. Se necesita conexión a Internet.</p><div id="mediaContent"><p class="muted">Cargando…</p></div><p class="media-note">Si el material no coincide exactamente con tu variante, no lo imites. Mantén el movimiento sin dolor y evita ejercicios que agraven tu zona lumbar.</p></div>`;
+ const heading=kind==='image'?'Imágenes del ejercicio':'Video demostrativo';
+ const query=encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form');
+ backdrop.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="row"><h2>${heading}: ${escapeHtml(exerciseName)}</h2><button id="closeMedia">Cerrar</button></div><p class="media-note">Buscando material específico. Las imágenes se filtran para no repetir la misma foto en ejercicios diferentes.</p><div id="mediaContent"><p class="muted">Cargando…</p></div><p class="media-note">Si la variante no coincide exactamente, no la imites. Usa un recorrido cómodo y detente si aparece dolor.</p></div>`;
  document.body.appendChild(backdrop);backdrop.querySelector('#closeMedia').onclick=()=>backdrop.remove();backdrop.onclick=e=>{if(e.target===backdrop)backdrop.remove();};
  const content=backdrop.querySelector('#mediaContent');
  loadWgerMedia(exerciseName).then(item=>{
   if(!backdrop.isConnected)return;
   let urls=mediaUrls(item,kind==='image'?'images':'videos');
-  const assigned=mediaAssignments[kind];
-  const owner=assigned.get(exerciseName);
-  if(owner){urls=urls.filter(url=>owner.includes(url));}
-  else {
-   const used=new Set();for(const [other,arr] of assigned.entries())if(other!==exerciseName)arr.forEach(url=>used.add(url));
-   urls=urls.filter(url=>!used.has(url));
-   if(urls.length)assigned.set(exerciseName,[...new Set(urls)]);
-  }
+  const assigned=mediaAssignments[kind],owner=assigned.get(exerciseName);
+  if(owner)urls=urls.filter(url=>owner.includes(url));
+  else{const used=new Set();for(const [other,arr] of assigned.entries())if(other!==exerciseName)arr.forEach(url=>used.add(url));urls=urls.filter(url=>!used.has(url));if(urls.length)assigned.set(exerciseName,[...new Set(urls)]);}
   urls=[...new Set(urls)];
+  const sourceLink=item?.id?`<p class="media-note">Fuente: <a href="https://wger.de/exercise/${item.id}/view-base" target="_blank" rel="noopener noreferrer">wger · ficha del ejercicio</a></p>`:'';
   if(kind==='image'){
-   if(urls.length){content.innerHTML=`<div class="image-gallery">${urls.slice(0,6).map((url,i)=>`<div class="image-card"><a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(exerciseName)} - imagen ${i+1}"></a><p>Imagen de referencia · <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Abrir imagen</a></p></div>`).join('')}</div>`;}
-   else content.innerHTML=exerciseDiagram(exerciseName)+'<p class="media-note">No encontramos una imagen exclusiva y suficientemente precisa para este ejercicio. Para evitar mostrarte una foto repetida o incorrecta, dejamos este esquema orientativo.</p>';
+   if(urls.length){content.innerHTML=`<div class="image-gallery">${urls.slice(0,6).map((url,i)=>`<div class="image-card"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(exerciseName)} - imagen ${i+1}"></a><p>Demostración ${i+1} · <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Abrir imagen</a></p></div>`).join('')}</div>${sourceLink}`;content.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.closest('.image-card')?.remove();if(!content.querySelector('.image-card'))content.insertAdjacentHTML('afterbegin',exerciseDiagram(exerciseName)+'<p class="media-note">La biblioteca no entregó una foto disponible para este ejercicio.</p>');}));}
+   else content.innerHTML=exerciseDiagram(exerciseName)+`<p class="media-note">No hay una fotografía específica disponible en la biblioteca. Puedes consultar fotografías reales de esta variante:</p><a class="choice" href="https://www.google.com/search?tbm=isch&q=${query}" target="_blank" rel="noopener noreferrer">Ver fotos reales del ejercicio</a>`;
   }else{
-   if(urls.length){content.innerHTML=urls.slice(0,3).map(url=>`<video class="media-player" controls playsinline preload="metadata" src="${escapeHtml(url)}">Tu navegador no puede reproducir este video.</video>`).join('');}
-   else content.innerHTML=`<p class="media-note">No encontramos un video exclusivo y fiable para esta variante. No mostraremos uno repetido ni uno que pueda enseñar una técnica incorrecta.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form') }" target="_blank" rel="noopener">Buscar una demostración específica en YouTube</a>`;
+   if(urls.length){content.innerHTML=urls.slice(0,3).map(url=>`<video class="media-player" controls playsinline preload="metadata" src="${escapeHtml(url)}">Tu navegador no puede reproducir este video.</video>`).join('')+sourceLink;}
+   else content.innerHTML=`<p class="media-note">No hay un video alojado en la biblioteca para esta variante. Puedes abrir una búsqueda con el nombre exacto:</p><a class="choice" href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener noreferrer">Ver videos demostrativos en YouTube</a>`;
   }
- }).catch(()=>{if(!backdrop.isConnected)return;content.innerHTML=kind==='image'?exerciseDiagram(exerciseName)+'<p class="media-note">No se pudo conectar con la biblioteca. El esquema sigue disponible sin conexión.</p>':`<p class="media-note">No se pudo cargar un video dentro de la app. Puedes buscar una demostración específica en YouTube.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form')}" target="_blank" rel="noopener">Buscar demostración en YouTube</a>`;});
+ }).catch(()=>{if(!backdrop.isConnected)return;content.innerHTML=kind==='image'?exerciseDiagram(exerciseName)+`<p class="media-note">No se pudo conectar con la biblioteca. También puedes ver fotos reales de este ejercicio:</p><a class="choice" href="https://www.google.com/search?tbm=isch&q=${query}" target="_blank" rel="noopener noreferrer">Ver fotos reales del ejercicio</a>`:`<p class="media-note">No se pudo cargar un video dentro de la aplicación.</p><a class="choice" href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener noreferrer">Ver videos demostrativos en YouTube</a>`;});
 }
 
 const exerciseOptions={
