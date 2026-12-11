@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Progreso">
+<link rel="manifest" href="manifest.json">
+<title>Mi Progreso Fitness</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f30;--panel2:#1b2a3e;--line:#29384c;--txt:#f4f7fb;--muted:#a8b5c7;--green:#35c58a;--blue:#78aaff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+main{max-width:680px;margin:auto;padding:18px 0 36px}.top{display:flex;justify-content:space-between;align-items:center}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.4px}.brand{font-weight:800;font-size:23px}.panel,.exercise{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}.stat{background:var(--panel2);padding:12px;border-radius:13px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:22px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:16px 0}.tabs button,button{border:0;border-radius:11px;padding:11px 8px;background:var(--panel2);color:var(--txt);font-weight:650;font-size:14px}.tabs button.active,.primary{background:var(--green);color:#062016}
+h2{font-size:19px;margin:6px 0}h3{font-size:16px;margin:0 0 7px}.muted,small{color:var(--muted)}.exercise{padding:14px}.exercise-head{display:flex;justify-content:space-between;gap:10px}.sets{display:grid;grid-template-columns:34px 1fr 1fr 38px;gap:7px;align-items:center;margin-top:10px}.sets label{font-size:11px;color:var(--muted)}input{width:100%;min-width:0;background:#0b1422;border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:10px;font-size:16px}input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}.setnum{text-align:center;color:var(--muted)}.done{opacity:.65;border-color:#247e5b}.done h3{text-decoration:line-through}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.primary{background:var(--green);color:#062016}.secondary{border:1px solid var(--line)}.progress{height:8px;background:#263449;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green);width:0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.logrow{padding:10px 0;border-bottom:1px solid var(--line)}textarea{width:100%;min-height:65px;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden{display:none}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">TU PLAN DE RECOMPOSICIÓN</div><div class="brand">MI PROGRESO FITNESS</div></div><div style="font-size:28px">🏋️</div></header>
+<section class="stats">
+ <div class="stat"><small>Peso inicial</small><b>95 kg</b></div><div class="stat"><small>Meta inicial</small><b>85 kg</b></div><div class="stat"><small>Frecuencia</small><b>5 días</b></div>
+</section>
+<section class="panel">
+ <div class="row"><b>Progreso de la semana</b><b id="progressText">0/27</b></div><div class="progress" style="margin-top:10px"><span id="progressBar"></span></div>
+ <p class="muted" style="font-size:12px;margin-bottom:0">Los datos se guardan en este dispositivo automáticamente.</p>
+</section>
+<nav class="tabs" id="tabs"></nav>
+<section class="panel"><div class="row"><div><h2 id="dayTitle"></h2><div class="muted" id="dayFocus"></div></div><div class="eyebrow" id="dayCount"></div></div></section>
+<div id="exerciseList"></div>
+<section class="panel"><h3>Notas de la sesión</h3><textarea id="notes" placeholder="Sensaciones, molestias o ajustes..."></textarea></section>
+<div class="actions"><button class="secondary" id="exportBtn">Exportar historial CSV</button><button class="secondary" id="resetBtn">Borrar registros</button></div>
+<section class="panel"><h2>Historial de peso corporal</h2><div class="row"><input id="bodyWeight" type="number" step=".1" placeholder="Peso de hoy (kg)"><button class="primary" id="saveBody">Guardar</button></div><div id="bodyHistory"></div></section>
+<footer>Entrena sin dolor. Por tu antecedente lumbar, evita ejercicios que provoquen síntomas y solicita orientación profesional para progresar cargas. La rutina es una base ajustable, no una indicación médica.</footer>
+</main>
+<script>
+const routines=[
+{day:"Lunes",focus:"Pecho y tríceps",ex:[["Press de pecho en máquina",3,"10–12"],["Press inclinado en máquina",3,"10–12"],["Aperturas en máquina",3,"12–15"],["Extensión de tríceps en polea",3,"12"],["Elevaciones laterales",3,"15"]]},
+{day:"Martes",focus:"Espalda y bíceps",ex:[["Remo con pecho apoyado",3,"10–12"],["Jalón al pecho",3,"10–12"],["Remo en máquina con apoyo",3,"12"],["Pájaros en máquina",3,"15"],["Curl de bíceps en máquina",3,"12"]]},
+{day:"Miércoles",focus:"Piernas y abdomen",ex:[["Prensa de piernas (rango cómodo)",3,"12"],["Extensión de cuádriceps",3,"12"],["Curl femoral sentado",3,"12"],["Elevación de gemelos",3,"15"],["Bird dog",3,"10 por lado"],["Plancha lateral",3,"20–30 s"]]},
+{day:"Jueves",focus:"Hombros y brazos",ex:[["Press de hombros con respaldo",3,"10–12"],["Elevaciones laterales",3,"15"],["Curl de bíceps sentado",3,"12"],["Curl martillo sentado",3,"12"],["Tríceps en polea",3,"12"]]},
+{day:"Viernes",focus:"Torso y piernas complementarias",ex:[["Press de pecho en máquina",3,"12"],["Jalón al pecho",3,"12"],["Prensa de piernas (rango cómodo)",3,"12"],["Curl femoral sentado",3,"12"],["Elevaciones laterales",3,"15"],["Pallof press",3,"12 por lado"]]}
+];
+const KEY="miProgresoFitness_v1";
+let state=JSON.parse(localStorage.getItem(KEY)||'{"logs":{},"notes":{},"body":[],"week":""}');
+const today=new Date(); const weekKey=`${today.getFullYear()}-W${Math.ceil((((today-new Date(today.getFullYear(),0,1))/86400000)+new Date(today.getFullYear(),0,1).getDay())/7)}`;
+if(state.week!==weekKey){state.week=weekKey;state.logs={};state.notes={};save();}
+let day=0;
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderProgress();}
+function id(d,e,s){return `${state.week}_${d}_${e}_${s}`}
+function renderTabs(){document.getElementById("tabs").innerHTML=routines.map((r,i)=>`<button class="${i===day?'active':''}" data-day="${i}">${r.day.slice(0,3)}</button>`).join("");document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;render();});}
+function render(){renderTabs();let r=routines[day];document.getElementById("dayTitle").textContent=r.day;document.getElementById("dayFocus").textContent=r.focus;document.getElementById("notes").value=state.notes[day]||"";document.getElementById("dayCount").textContent=`${r.ex.length} ejercicios`;
+document.getElementById("exerciseList").innerHTML=r.ex.map((ex,e)=>{let sets=Array.from({length:ex[1]},(_,s)=>{let v=state.logs[id(day,e,s)]||{};return `<div class="sets"><div class="setnum">${s+1}</div><div><label>Peso (kg)</label><input inputmode="decimal" type="number" step=".5" placeholder="—" value="${v.w??''}" data-e="${e}" data-s="${s}" data-f="w"></div><div><label>Reps</label><input inputmode="numeric" type="number" placeholder="${ex[2]}" value="${v.r??''}" data-e="${e}" data-s="${s}" data-f="r"></div><input type="checkbox" aria-label="Serie completada" ${v.done?'checked':''} data-e="${e}" data-s="${s}" data-f="done"></div>`}).join("");let done=Array.from({length:ex[1]},(_,s)=>state.logs[id(day,e,s)]?.done).every(Boolean);return `<article class="exercise ${done?'done':''}"><div class="exercise-head"><div><h3>${e+1}. ${ex[0]}</h3><small>${ex[1]} series · ${ex[2]} repeticiones</small></div><span>${done?'✓':''}</span></div>${sets}</article>`}).join("");
+document.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("change",()=>{let k=id(day,+el.dataset.e,+el.dataset.s);state.logs[k]??={};state.logs[k][el.dataset.f]=el.type==="checkbox"?el.checked:el.value;save();if(el.type==="checkbox")render();}));
+renderProgress();}
+function renderProgress(){let total=routines.reduce((a,r)=>a+r.ex.reduce((x,e)=>x+e[1],0),0);let done=0;routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++)if(state.logs[id(d,i,s)]?.done)done++;}));document.getElementById("progressText").textContent=`${done}/${total} series`;document.getElementById("progressBar").style.width=`${done/total*100}%`;}
+document.getElementById("notes").addEventListener("change",e=>{state.notes[day]=e.target.value;save();});
+document.getElementById("saveBody").onclick=()=>{let v=Number(document.getElementById("bodyWeight").value);if(v>0){state.body.push({date:new Date().toLocaleDateString("es-CL"),weight:v});save();renderBody();document.getElementById("bodyWeight").value="";}};
+function renderBody(){document.getElementById("bodyHistory").innerHTML=state.body.slice().reverse().map(x=>`<div class="logrow row"><span>${x.date}</span><b>${x.weight.toFixed(1)} kg</b></div>`).join("")||'<p class="muted">Aún no hay registros.</p>';}
+document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Ejercicio","Serie","Peso kg","Repeticiones","Completada"]];routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++){let v=state.logs[id(d,i,s)]||{};rows.push([state.week,r.day,e[0],s+1,v.w||"",v.r||"",v.done?"Sí":"No"]);}}));let csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="mi_historial_fitness.csv";a.click();URL.revokeObjectURL(a.href);};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("¿Borrar los registros de esta semana? Exporta el CSV antes si quieres conservarlos.")){state.logs={};state.notes={};save();render();}};
+render();renderBody();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
