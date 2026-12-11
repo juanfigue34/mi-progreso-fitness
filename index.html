@@ -18,7 +18,7 @@ main{max-width:680px;margin:auto;padding:18px 0 36px}.top{display:flex;justify-c
 h2{font-size:19px;margin:6px 0}h3{font-size:16px;margin:0 0 7px}.muted,small{color:var(--muted)}.exercise{padding:14px}.exercise-head{display:flex;justify-content:space-between;gap:10px}.sets{display:grid;grid-template-columns:34px 1fr 1fr 38px;gap:7px;align-items:center;margin-top:10px}.sets label{font-size:11px;color:var(--muted)}input{width:100%;min-width:0;background:#0b1422;border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:10px;font-size:16px}input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}.setnum{text-align:center;color:var(--muted)}.done{opacity:.65;border-color:#247e5b}.done h3{text-decoration:line-through}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.primary{background:var(--green);color:#062016}.secondary{border:1px solid var(--line)}.progress{height:8px;background:#263449;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green);width:0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.logrow{padding:10px 0;border-bottom:1px solid var(--line)}textarea{width:100%;min-height:65px;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
 footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden{display:none}
-.chart-wrap{width:100%;overflow:hidden;margin-top:12px}.chart{width:100%;height:auto;display:block;background:#0b1422;border:1px solid var(--line);border-radius:12px}.chart-grid{stroke:#29384c;stroke-width:1}.chart-line{fill:none;stroke:#35c58a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart-dot{fill:#78aaff;stroke:#0b1422;stroke-width:2}.chart-label{fill:#a8b5c7;font-size:10px}.chart-value{fill:#f4f7fb;font-size:11px;font-weight:700}.chart-controls{display:flex;gap:8px;align-items:center;margin-top:10px}.chart-controls select{flex:1;min-width:0;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px}
+.chart-wrap{width:100%;overflow:hidden;margin-top:12px}.chart{width:100%;height:auto;display:block;background:#0b1422;border:1px solid var(--line);border-radius:12px}.chart-grid{stroke:#29384c;stroke-width:1}.chart-line{fill:none;stroke:#35c58a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart-dot{fill:#78aaff;stroke:#0b1422;stroke-width:2}.chart-label{fill:#a8b5c7;font-size:10px}.chart-value{fill:#f4f7fb;font-size:11px;font-weight:700}.chart-controls{display:flex;gap:8px;align-items:center;margin-top:10px}.chart-controls select{flex:1;min-width:0;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px}.edit-btn{font-size:12px;padding:8px 10px;white-space:nowrap}.measure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.measure-grid label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}.measure-actions{display:flex;gap:8px}.measure-actions button{flex:1}
 </style>
 </head>
 <body><main>
@@ -36,14 +36,23 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 <section class="panel"><h3>Notas de la sesión</h3><textarea id="notes" placeholder="Sensaciones, molestias o ajustes..."></textarea></section>
 <div class="actions"><button class="secondary" id="exportBtn">Exportar historial CSV</button><button class="secondary" id="resetBtn">Borrar registros</button></div>
 <section class="panel"><h2>Historial de peso corporal</h2><div class="row"><input id="bodyWeight" type="number" step=".1" placeholder="Peso de hoy (kg)"><button class="primary" id="saveBody">Guardar</button></div><div id="bodyHistory"></div></section>
+<section class="panel" id="measurePanel"><h2>Medidas corporales</h2><p class="muted" style="font-size:12px">Registra tus medidas en centímetros. No es necesario completarlas todas cada vez.</p><div class="measure-grid">
+ <div><label for="waist">Cintura (cm)</label><input id="waist" type="number" step=".1" placeholder="Ej. 98"></div>
+ <div><label for="chest">Pecho (cm)</label><input id="chest" type="number" step=".1" placeholder="Ej. 105"></div>
+ <div><label for="arm">Brazo (cm)</label><input id="arm" type="number" step=".1" placeholder="Ej. 36"></div>
+ <div><label for="hip">Cadera (cm)</label><input id="hip" type="number" step=".1" placeholder="Ej. 102"></div>
+ <div><label for="thigh">Muslo (cm)</label><input id="thigh" type="number" step=".1" placeholder="Ej. 58"></div>
+ </div><button class="primary" id="saveMeasures">Guardar medidas</button><div id="measureHistory"></div>
+ </section>
 <section class="panel" id="chartsPanel"><h2>Gráficos de progreso</h2>
  <h3 style="margin-top:14px">Evolución del peso corporal</h3><div class="muted" id="weightChartInfo">Registra tu peso para crear el gráfico.</div><div class="chart-wrap"><svg id="weightChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Gráfico de evolución del peso"></svg></div>
+ <h3 style="margin-top:20px">Evolución de cintura</h3><div class="chart-wrap"><svg id="waistChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Gráfico de evolución de cintura"></svg></div><div class="muted" id="waistChartInfo"></div>
  <h3 style="margin-top:20px">Evolución de fuerza</h3><div class="muted">Se muestra el mayor peso registrado por semana en cada ejercicio.</div><div class="chart-controls"><select id="strengthExercise" aria-label="Seleccionar ejercicio"></select></div><div class="chart-wrap"><svg id="strengthChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Gráfico de evolución de fuerza"></svg></div><div class="muted" id="strengthChartInfo"></div>
 </section>
 <footer>Entrena sin dolor. Por tu antecedente lumbar, evita ejercicios que provoquen síntomas y solicita orientación profesional para progresar cargas. La rutina es una base ajustable, no una indicación médica.</footer>
 </main>
 <script>
-const routines=[
+const baseRoutines=[
 {day:"Lunes",focus:"Pecho y tríceps",ex:[["Press de pecho en máquina",3,"10–12"],["Press inclinado en máquina",3,"10–12"],["Aperturas en máquina",3,"12–15"],["Extensión de tríceps en polea",3,"12"],["Elevaciones laterales",3,"15"]]},
 {day:"Martes",focus:"Espalda y bíceps",ex:[["Remo con pecho apoyado",3,"10–12"],["Jalón al pecho",3,"10–12"],["Remo en máquina con apoyo",3,"12"],["Pájaros en máquina",3,"15"],["Curl de bíceps en máquina",3,"12"]]},
 {day:"Miércoles",focus:"Piernas y abdomen",ex:[["Prensa de piernas (rango cómodo)",3,"12"],["Extensión de cuádriceps",3,"12"],["Curl femoral sentado",3,"12"],["Elevación de gemelos",3,"15"],["Bird dog",3,"10 por lado"],["Plancha lateral",3,"20–30 s"]]},
@@ -52,7 +61,8 @@ const routines=[
 ];
 const KEY="miProgresoFitness_v1";
 let state=JSON.parse(localStorage.getItem(KEY)||'{"logs":{},"notes":{},"body":[],"week":"","history":[]}');
-state.history ??= []; state.body ??= []; state.logs ??= {}; state.notes ??= {};
+state.history ??= []; state.body ??= []; state.measures ??= []; state.logs ??= {}; state.notes ??= {};
+const routines = state.routines || baseRoutines;
 const today=new Date(); const weekKey=`${today.getFullYear()}-W${Math.ceil((((today-new Date(today.getFullYear(),0,1))/86400000)+new Date(today.getFullYear(),0,1).getDay())/7)}`;
 if(state.week!==weekKey){
  if(state.week && Object.keys(state.logs).length) state.history.push({week:state.week,logs:state.logs,savedAt:new Date().toISOString()});
@@ -63,9 +73,17 @@ function save(){localStorage.setItem(KEY,JSON.stringify(state));renderProgress()
 function id(d,e,s){return `${state.week}_${d}_${e}_${s}`}
 function renderTabs(){document.getElementById("tabs").innerHTML=routines.map((r,i)=>`<button class="${i===day?'active':''}" data-day="${i}">${r.day.slice(0,3)}</button>`).join("");document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;render();});}
 function render(){renderTabs();let r=routines[day];document.getElementById("dayTitle").textContent=r.day;document.getElementById("dayFocus").textContent=r.focus;document.getElementById("notes").value=state.notes[day]||"";document.getElementById("dayCount").textContent=`${r.ex.length} ejercicios`;
-document.getElementById("exerciseList").innerHTML=r.ex.map((ex,e)=>{let sets=Array.from({length:ex[1]},(_,s)=>{let v=state.logs[id(day,e,s)]||{};return `<div class="sets"><div class="setnum">${s+1}</div><div><label>Peso (kg)</label><input inputmode="decimal" type="number" step=".5" placeholder="—" value="${v.w??''}" data-e="${e}" data-s="${s}" data-f="w"></div><div><label>Reps</label><input inputmode="numeric" type="number" placeholder="${ex[2]}" value="${v.r??''}" data-e="${e}" data-s="${s}" data-f="r"></div><input type="checkbox" aria-label="Serie completada" ${v.done?'checked':''} data-e="${e}" data-s="${s}" data-f="done"></div>`}).join("");let done=Array.from({length:ex[1]},(_,s)=>state.logs[id(day,e,s)]?.done).every(Boolean);return `<article class="exercise ${done?'done':''}"><div class="exercise-head"><div><h3>${e+1}. ${ex[0]}</h3><small>${ex[1]} series · ${ex[2]} repeticiones</small></div><span>${done?'✓':''}</span></div>${sets}</article>`}).join("");
+document.getElementById("exerciseList").innerHTML=r.ex.map((ex,e)=>{let sets=Array.from({length:ex[1]},(_,s)=>{let v=state.logs[id(day,e,s)]||{};return `<div class="sets"><div class="setnum">${s+1}</div><div><label>Peso (kg)</label><input inputmode="decimal" type="number" step=".5" placeholder="—" value="${v.w??''}" data-e="${e}" data-s="${s}" data-f="w"></div><div><label>Reps</label><input inputmode="numeric" type="number" placeholder="${ex[2]}" value="${v.r??''}" data-e="${e}" data-s="${s}" data-f="r"></div><input type="checkbox" aria-label="Serie completada" ${v.done?'checked':''} data-e="${e}" data-s="${s}" data-f="done"></div>`}).join("");let done=Array.from({length:ex[1]},(_,s)=>state.logs[id(day,e,s)]?.done).every(Boolean);return `<article class="exercise ${done?'done':''}"><div class="exercise-head"><div><h3>${e+1}. ${ex[0]}</h3><small>${ex[1]} series · ${ex[2]} repeticiones</small></div><div style="text-align:right"><button class="secondary edit-btn" data-edit-exercise="${e}">Editar / sustituir</button><div>${done?'✓':''}</div></div></div>${sets}</article>`}).join("");
 document.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("change",()=>{let k=id(day,+el.dataset.e,+el.dataset.s);state.logs[k]??={};state.logs[k][el.dataset.f]=el.type==="checkbox"?el.checked:el.value;save();renderCharts();if(el.type==="checkbox")render();}));
+document.querySelectorAll('[data-edit-exercise]').forEach(b=>b.onclick=()=>editExercise(+b.dataset.editExercise));
 renderProgress();}
+function editExercise(index){
+ const ex=routines[day].ex[index];
+ const name=prompt('Nombre del ejercicio o sustituto:',ex[0]); if(name===null)return; if(!name.trim()){alert('El nombre no puede quedar vacío.');return;}
+ const setsText=prompt('¿Cuántas series?',String(ex[1])); if(setsText===null)return; const sets=Number(setsText); if(!Number.isInteger(sets)||sets<1||sets>10){alert('Indica entre 1 y 10 series.');return;}
+ const reps=prompt('Repeticiones o duración (ej. 10–12 o 30 s):',String(ex[2])); if(reps===null)return; if(!reps.trim()){alert('Indica las repeticiones o duración.');return;}
+ routines[day].ex[index]=[name.trim(),sets,reps.trim()]; state.routines=routines; save(); render(); renderCharts();
+}
 function renderProgress(){let total=routines.reduce((a,r)=>a+r.ex.reduce((x,e)=>x+e[1],0),0);let done=0;routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++)if(state.logs[id(d,i,s)]?.done)done++;}));document.getElementById("progressText").textContent=`${done}/${total} series`;document.getElementById("progressBar").style.width=`${done/total*100}%`;}
 document.getElementById("notes").addEventListener("change",e=>{state.notes[day]=e.target.value;save();});
 document.getElementById("saveBody").onclick=()=>{let v=Number(document.getElementById("bodyWeight").value);if(v>0){state.body.push({date:new Date().toLocaleDateString("es-CL"),timestamp:Date.now(),weight:v});save();renderBody();renderCharts();document.getElementById("bodyWeight").value="";}};
@@ -82,9 +100,12 @@ function drawLine(svgId, values, unit, emptyMsg){
  values.forEach((v,i)=>{html+=`<circle cx="${x(i)}" cy="${y(Number(v.value))}" r="4" class="chart-dot"/><text x="${x(i)}" y="${Math.max(12,y(Number(v.value))-9)}" text-anchor="middle" class="chart-value">${Number(v.value).toFixed(1)}${unit}</text><text x="${x(i)}" y="${H-9}" text-anchor="middle" class="chart-label">${v.label}</text>`;}); svg.innerHTML=html;
 }
 function allWorkoutLogs(){let out=[]; for(const h of state.history||[])out.push({week:h.week,logs:h.logs||{}});out.push({week:state.week,logs:state.logs||{}});return out;}
+function renderMeasures(){const names=[['waist','Cintura'],['chest','Pecho'],['arm','Brazo'],['hip','Cadera'],['thigh','Muslo']];document.getElementById('measureHistory').innerHTML=(state.measures||[]).slice().reverse().map(m=>`<div class="logrow"><b>${m.date}</b><div class="muted" style="font-size:13px">${names.filter(([k])=>m[k]!=null).map(([k,n])=>`${n}: ${m[k]} cm`).join(' · ')}</div></div>`).join('')||'<p class="muted">Aún no hay medidas registradas.</p>';}
+document.getElementById('saveMeasures').onclick=()=>{const m={date:new Date().toLocaleDateString('es-CL'),timestamp:Date.now()};let has=false;['waist','chest','arm','hip','thigh'].forEach(k=>{const raw=document.getElementById(k).value;if(raw!==''&&Number(raw)>0){m[k]=Number(raw);has=true;}});if(!has){alert('Ingresa al menos una medida.');return;}state.measures.push(m);save();renderMeasures();renderCharts();['waist','chest','arm','hip','thigh'].forEach(k=>document.getElementById(k).value='');};
 function renderCharts(){
  const body=(state.body||[]).map((v,i)=>({label:String(i+1),value:Number(v.weight)}));
  drawLine('weightChart',body,' kg','Agrega tu primer peso corporal.');
+ const waist=(state.measures||[]).filter(m=>m.waist!=null).map((m,i)=>({label:String(i+1),value:Number(m.waist)}));drawLine('waistChart',waist,' cm','Registra tu cintura.');document.getElementById('waistChartInfo').textContent=waist.length?`${waist.length} registros de cintura.`:'Registra tu cintura para ver la evolución.';
  document.getElementById('weightChartInfo').textContent=body.length?`${body.length} registros · último: ${body[body.length-1].value.toFixed(1)} kg`:'Registra tu peso para crear el gráfico.';
  const exercises=[]; routines.forEach((r,d)=>r.ex.forEach((e,i)=>exercises.push({key:`${d}_${i}`,name:e[0]})));
  const sel=document.getElementById('strengthExercise'); const previous=sel.value; sel.innerHTML=exercises.map(e=>`<option value="${e.key}">${e.name}</option>`).join(''); if(exercises.some(e=>e.key===previous))sel.value=previous;
@@ -94,8 +115,8 @@ function renderCharts(){
  document.getElementById('strengthChartInfo').textContent=vals.length?`${vals.length} semanas con peso registrado.`:'El gráfico se irá formando al registrar pesos en los ejercicios.';
 }
 document.getElementById('strengthExercise').addEventListener('change',renderCharts);
-document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Ejercicio","Serie","Peso kg","Repeticiones","Completada"]];routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++){let v=state.logs[id(d,i,s)]||{};rows.push([state.week,r.day,e[0],s+1,v.w||"",v.r||"",v.done?"Sí":"No"]);}}));let csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="mi_historial_fitness.csv";a.click();URL.revokeObjectURL(a.href);};
+document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Ejercicio","Serie","Peso kg","Repeticiones","Completada"]];routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++){let v=state.logs[id(d,i,s)]||{};rows.push([state.week,r.day,e[0],s+1,v.w||"",v.r||"",v.done?"Sí":"No"]);}}));rows.push([],["MEDIDAS CORPORALES","Fecha","Cintura cm","Pecho cm","Brazo cm","Cadera cm","Muslo cm"]);(state.measures||[]).forEach(m=>rows.push(["",m.date,m.waist??"",m.chest??"",m.arm??"",m.hip??"",m.thigh??""]));let csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="mi_historial_fitness.csv";a.click();URL.revokeObjectURL(a.href);};
 document.getElementById("resetBtn").onclick=()=>{if(confirm("¿Borrar los registros de esta semana? Exporta el CSV antes si quieres conservarlos.")){state.logs={};state.notes={};save();render();}};
-render();renderBody();renderCharts();
+render();renderBody();renderMeasures();renderCharts();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script></body></html>
