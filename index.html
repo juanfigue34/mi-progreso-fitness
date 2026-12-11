@@ -82,6 +82,9 @@ document.querySelectorAll('[data-show-images]').forEach(b=>b.onclick=()=>showExe
 document.querySelectorAll('[data-show-video]').forEach(b=>b.onclick=()=>showExerciseMedia(routines[day].ex[+b.dataset.showVideo][0],'video'));
 renderProgress();}
 const wgerMediaCache={};
+// Una misma foto/video no se asigna a dos ejercicios diferentes.
+// Si la biblioteca devuelve un resultado genérico o repetido, se muestra el esquema propio.
+const mediaAssignments={image:new Map(),video:new Map()};
 const mediaAliases={
  'Press de pecho en máquina':'chest press','Press inclinado en máquina':'incline bench press','Aperturas en máquina':'butterfly chest fly',
  'Extensión de tríceps en polea':'triceps pushdown','Tríceps en polea':'triceps pushdown','Elevaciones laterales':'lateral raise',
@@ -101,34 +104,56 @@ function exerciseDiagram(name){
  return `<svg class="media-illustration" viewBox="0 0 340 210" role="img" aria-label="Esquema ilustrativo de ${escapeHtml(name)}"><rect width="340" height="210" rx="14" fill="#f4f7fb"/><text x="170" y="25" text-anchor="middle" fill="#18283c" font-size="13" font-weight="700">ESQUEMA DE MOVIMIENTO</text><circle cx="170" cy="62" r="16" fill="#78aaff" stroke="#18283c" stroke-width="3"/><path d="M170 79 L170 133 M170 93 L125 112 M170 93 L215 112 M170 133 L140 174 M170 133 L200 174" fill="none" stroke="#18283c" stroke-width="9" stroke-linecap="round"/><path d="M104 108 L125 112 L115 128 M236 108 L215 112 L225 128" fill="none" stroke="#35a77b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 178 H250" stroke="#9aa9bb" stroke-width="3"/><text x="170" y="195" text-anchor="middle" fill="#18283c" font-size="12">${escapeHtml(action)}</text></svg><p class="media-note"><b>${escapeHtml(cue1)}.</b> ${escapeHtml(cue2)}. Este dibujo es orientativo, no sustituye una demostración técnica real.</p>`;
 }
 async function loadWgerMedia(name){
- const search=mediaSearchName(name);if(Object.prototype.hasOwnProperty.call(wgerMediaCache,search))return wgerMediaCache[search];
+ const search=mediaSearchName(name);
+ if(Object.prototype.hasOwnProperty.call(wgerMediaCache,search))return wgerMediaCache[search];
  const url='https://wger.de/api/v2/exerciseinfo/?language=2&limit=100&search='+encodeURIComponent(search);
- const response=await fetch(url,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('Biblioteca de ejercicios no disponible');
- const data=await response.json();const list=data.results||[];
+ const response=await fetch(url,{headers:{'Accept':'application/json'}});
+ if(!response.ok)throw new Error('Biblioteca de ejercicios no disponible');
+ const data=await response.json();
+ const list=Array.isArray(data.results)?data.results:[];
  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
  const terms=norm(search).split(' ').filter(x=>x.length>2);
- const scored=list.map(item=>{const names=(item.translations||[]).map(t=>t.name||'').join(' ');const hay=norm(names+' '+(item.name||''));return {item,score:terms.filter(t=>hay.includes(t)).length};}).sort((a,b)=>b.score-a.score);
- const best=scored.find(x=>x.score>=Math.max(1,Math.ceil(terms.length*.5)))?.item||list[0]||null;
- wgerMediaCache[search]=best;return best;
+ const scored=list.map(item=>{
+  const names=(item.translations||[]).map(t=>t.name||'').concat(item.name||'').filter(Boolean);
+  const normalized=names.map(norm);
+  const hay=normalized.join(' ');
+  const score=terms.filter(t=>hay.split(' ').includes(t)).length;
+  const exact=normalized.some(n=>n===norm(search));
+  return {item,score,exact};
+ }).filter(x=>x.score>=Math.max(terms.length>=2?2:1,Math.ceil(terms.length*.6)))
+   .sort((a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score);
+ // No usar list[0] como fallback: esa era la causa de imágenes ajenas/repetidas.
+ const best=scored[0]?.item||null;
+ wgerMediaCache[search]=best;
+ return best;
 }
 function mediaUrls(item,key){return (item?.[key]||[]).map(x=>typeof x==='string'?x:(x.image||x.video||x.url||'')).filter(Boolean);}
 function showExerciseMedia(exerciseName,kind){
  const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
  const heading=kind==='image'?'Imágenes':'Video demostrativo';
- backdrop.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="row"><h2>${heading}: ${escapeHtml(exerciseName)}</h2><button id="closeMedia">Cerrar</button></div><p class="media-note">Buscando material del ejercicio en la biblioteca abierta wger. Se necesita conexión a Internet.</p><div id="mediaContent"><p class="muted">Cargando…</p></div><p class="media-note">Si el material no coincide exactamente con tu variante, no lo imites. Mantén el movimiento sin dolor y evita ejercicios que agraven tu zona lumbar.</p></div>`;
+ backdrop.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="row"><h2>${heading}: ${escapeHtml(exerciseName)}</h2><button id="closeMedia">Cerrar</button></div><p class="media-note">Buscando material específico del ejercicio en la biblioteca abierta wger. Se necesita conexión a Internet.</p><div id="mediaContent"><p class="muted">Cargando…</p></div><p class="media-note">Si el material no coincide exactamente con tu variante, no lo imites. Mantén el movimiento sin dolor y evita ejercicios que agraven tu zona lumbar.</p></div>`;
  document.body.appendChild(backdrop);backdrop.querySelector('#closeMedia').onclick=()=>backdrop.remove();backdrop.onclick=e=>{if(e.target===backdrop)backdrop.remove();};
  const content=backdrop.querySelector('#mediaContent');
  loadWgerMedia(exerciseName).then(item=>{
   if(!backdrop.isConnected)return;
-  const urls=mediaUrls(item,kind==='image'?'images':'videos');
+  let urls=mediaUrls(item,kind==='image'?'images':'videos');
+  const assigned=mediaAssignments[kind];
+  const owner=assigned.get(exerciseName);
+  if(owner){urls=urls.filter(url=>owner.includes(url));}
+  else {
+   const used=new Set();for(const [other,arr] of assigned.entries())if(other!==exerciseName)arr.forEach(url=>used.add(url));
+   urls=urls.filter(url=>!used.has(url));
+   if(urls.length)assigned.set(exerciseName,[...new Set(urls)]);
+  }
+  urls=[...new Set(urls)];
   if(kind==='image'){
    if(urls.length){content.innerHTML=`<div class="image-gallery">${urls.slice(0,6).map((url,i)=>`<div class="image-card"><a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(exerciseName)} - imagen ${i+1}"></a><p>Imagen de referencia · <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Abrir imagen</a></p></div>`).join('')}</div>`;}
-   else content.innerHTML=exerciseDiagram(exerciseName)+'<p class="media-note">No encontramos una fotografía exacta en la biblioteca. Te mostramos un esquema básico mientras ampliamos la biblioteca de demostraciones.</p>';
+   else content.innerHTML=exerciseDiagram(exerciseName)+'<p class="media-note">No encontramos una imagen exclusiva y suficientemente precisa para este ejercicio. Para evitar mostrarte una foto repetida o incorrecta, dejamos este esquema orientativo.</p>';
   }else{
    if(urls.length){content.innerHTML=urls.slice(0,3).map(url=>`<video class="media-player" controls playsinline preload="metadata" src="${escapeHtml(url)}">Tu navegador no puede reproducir este video.</video>`).join('');}
-   else content.innerHTML=`<p class="media-note">Esta biblioteca no tiene un video disponible para esta variante del ejercicio. No voy a mostrarte un video al azar porque podría enseñar una técnica incorrecta.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form')}" target="_blank" rel="noopener">Buscar una demostración en YouTube (se abrirá fuera de la app)</a>`;
+   else content.innerHTML=`<p class="media-note">No encontramos un video exclusivo y fiable para esta variante. No mostraremos uno repetido ni uno que pueda enseñar una técnica incorrecta.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form') }" target="_blank" rel="noopener">Buscar una demostración específica en YouTube</a>`;
   }
- }).catch(()=>{if(!backdrop.isConnected)return;content.innerHTML=kind==='image'?exerciseDiagram(exerciseName)+'<p class="media-note">No se pudo conectar con la biblioteca. El esquema sigue disponible sin conexión.</p>':`<p class="media-note">No se pudo cargar un video dentro de la app. Puedes buscar una demostración en YouTube.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form')}" target="_blank" rel="noopener">Buscar demostración en YouTube</a>`;});
+ }).catch(()=>{if(!backdrop.isConnected)return;content.innerHTML=kind==='image'?exerciseDiagram(exerciseName)+'<p class="media-note">No se pudo conectar con la biblioteca. El esquema sigue disponible sin conexión.</p>':`<p class="media-note">No se pudo cargar un video dentro de la app. Puedes buscar una demostración específica en YouTube.</p><a class="choice" href="https://www.youtube.com/results?search_query=${encodeURIComponent(mediaSearchName(exerciseName)+' exercise proper form')}" target="_blank" rel="noopener">Buscar demostración en YouTube</a>`;});
 }
 
 const exerciseOptions={
