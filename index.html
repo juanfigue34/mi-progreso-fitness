@@ -37,6 +37,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 <div id="exerciseList"></div>
 <section class="panel"><h3>Notas de la sesión</h3><textarea id="notes" placeholder="Sensaciones, molestias o ajustes..."></textarea></section>
 <div class="actions"><button class="secondary" id="exportBtn">Exportar historial CSV</button><button class="secondary" id="resetBtn">Borrar registros</button></div>
+<section class="panel" id="backupPanel"><h2>Copia de seguridad</h2><p class="muted" style="font-size:12px">Guarda todos tus datos —entrenamientos, historial, medidas, objetivos, nutrición y planificación— en un archivo. Podrás restaurarlos en este u otro dispositivo.</p><div class="actions"><button class="primary" id="backupExportBtn">Descargar copia completa</button><button class="secondary" id="backupImportBtn">Restaurar copia</button></div><input id="backupFileInput" type="file" accept=".json,application/json" class="hidden"><p class="muted" style="font-size:11px;margin-bottom:0">La restauración reemplaza los datos actuales de esta aplicación. Descarga una copia antes de restaurar.</p></section>
 <section class="panel"><h2>Historial de peso corporal</h2><div class="row"><input id="bodyWeight" type="number" step=".1" placeholder="Peso de hoy (kg)"><button class="primary" id="saveBody">Guardar</button></div><div id="bodyHistory"></div></section>
 <section class="panel" id="measurePanel"><h2>Medidas corporales</h2><p class="muted" style="font-size:12px">Registra tus medidas en centímetros. No es necesario completarlas todas cada vez.</p><div class="measure-grid">
  <div><label for="waist">Cintura (cm)</label><input id="waist" type="number" step=".1" placeholder="Ej. 98"></div>
@@ -288,6 +289,29 @@ function renderMonthlyWorkoutSummary(){
 document.getElementById('strengthExercise').addEventListener('change',renderCharts);
 document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Ejercicio","Serie","Peso kg","Repeticiones","Completada"]];routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++){let v=state.logs[id(d,i,s)]||{};rows.push([state.week,r.day,e[0],s+1,v.w||"",v.r||"",v.done?"Sí":"No"]);}}));rows.push([],["MEDIDAS CORPORALES","Fecha","Cintura cm","Pecho cm","Brazo cm","Cadera cm","Muslo cm"]);(state.measures||[]).forEach(m=>rows.push(["",m.date,m.waist??"",m.chest??"",m.arm??"",m.hip??"",m.thigh??""]));let csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="mi_historial_fitness.csv";a.click();URL.revokeObjectURL(a.href);};
 document.getElementById("resetBtn").onclick=()=>{if(confirm("¿Borrar los registros de esta semana? Exporta el CSV antes si quieres conservarlos.")){state.logs={};state.notes={};save();render();}};
+document.getElementById("backupExportBtn").onclick=()=>{
+ const backup={format:"mi-progreso-fitness-backup",version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state))};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="mi-progreso-fitness-respaldo-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+document.getElementById("backupImportBtn").onclick=()=>document.getElementById("backupFileInput").click();
+document.getElementById("backupFileInput").addEventListener("change",async event=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  if(file.size>10*1024*1024)throw new Error("El archivo supera el límite de 10 MB.");
+  const backup=JSON.parse(await file.text()),restored=backup&&backup.state;
+  if(!backup||backup.format!=="mi-progreso-fitness-backup"||backup.version!==1||!restored||typeof restored!=="object"||Array.isArray(restored))throw new Error("El archivo no es una copia válida de Mi Progreso Fitness.");
+  if(restored.logs!=null&&(typeof restored.logs!=="object"||Array.isArray(restored.logs)))throw new Error("La copia contiene registros inválidos.");
+  for(const key of ["history","body","measures","routines"]){if(restored[key]!=null&&!Array.isArray(restored[key]))throw new Error("La copia contiene datos inválidos ("+key+").");}
+  if(!confirm("Se reemplazarán los datos actuales por la copia seleccionada. ¿Continuar?"))return;
+  localStorage.setItem(KEY,JSON.stringify(restored));
+  alert("Copia restaurada correctamente. La aplicación se actualizará.");
+  location.reload();
+ }catch(error){alert("No se pudo restaurar la copia: "+error.message);}
+ finally{event.target.value="";}
+});
 render();renderBody();renderMeasures();renderCharts();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
