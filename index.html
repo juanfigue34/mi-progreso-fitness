@@ -253,13 +253,13 @@ function renderCharts(){
  const exercises=[]; routines.forEach((r,d)=>r.ex.forEach((e,i)=>exercises.push({key:`${d}_${i}`,name:e[0]})));
  const sel=document.getElementById('strengthExercise'); const previous=sel.value; sel.innerHTML=exercises.map(e=>`<option value="${e.key}">${e.name}</option>`).join(''); if(exercises.some(e=>e.key===previous))sel.value=previous;
  const chosen=sel.value; const [d,e]=chosen.split('_').map(Number); const vals=[];
- allWorkoutLogs().forEach(w=>{let maxW=null;Object.entries(w.logs).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\\d+)_(\\d+)$/);if(m&&Number(m[2])===d&&Number(m[3])===e&&v.w!==undefined&&v.w!==''&&Number(v.w)>0)maxW=Math.max(maxW??0,Number(v.w));});if(maxW!==null)vals.push({label:w.week.replace(/^\\d{4}-W/,'S'),value:maxW});});
+ allWorkoutLogs().forEach(w=>{let maxW=null;Object.entries(w.logs).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&Number(m[2])===d&&Number(m[3])===e&&v.w!==undefined&&v.w!==''&&Number(v.w)>0)maxW=Math.max(maxW??0,Number(v.w));});if(maxW!==null)vals.push({label:w.week.replace(/^\d{4}-W/,'S'),value:maxW});});
  drawLine('strengthChart',vals,' kg','Registra pesos en tus series.');
  document.getElementById('strengthChartInfo').textContent=vals.length?`${vals.length} semanas con peso registrado.`:'El gráfico se irá formando al registrar pesos en los ejercicios.';
  renderMonthlyWorkoutSummary();
 }
 function monthFromWeek(week){
- const m=String(week||'').match(/^(\\d{4})-W(\\d{1,2})$/);if(!m)return 'Mes no identificado';
+ const m=String(week||'').match(/^(\d{4})-W(\d{1,2})$/);if(!m)return 'Mes no identificado';
  const year=Number(m[1]),weekNo=Number(m[2]),jan4=new Date(year,0,4),day=jan4.getDay()||7;
  const monday=new Date(year,0,4-day+1+(weekNo-1)*7);
  return monday.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
@@ -271,7 +271,7 @@ function renderMonthlyWorkoutSummary(){
   const month=monthFromWeek(snap.week);if(!months.has(month))months.set(month,new Map());
   const groups=months.get(month),savedRoutines=snap.routines||null;
   Object.entries(snap.logs||{}).forEach(([key,v])=>{
-   const m=key.match(/^(.+)_([0-4])_(\\d+)_(\\d+)$/);if(!m||!v)return;
+   const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(!m||!v)return;
    const d=Number(m[2]),e=Number(m[3]),hasData=(v.w!==undefined&&v.w!=='')||(v.r!==undefined&&v.r!=='')||!!v.done;if(!hasData)return;
    const name=savedRoutines?.[d]?.ex?.[e]?.[0]||routines[d]?.ex?.[e]?.[0]||`Ejercicio ${e+1} · día ${d+1}`,keyId=`${d}_${e}_${name}`;
    if(!groups.has(keyId))groups.set(keyId,{name,sets:0,completed:0,reps:0,volume:0});
