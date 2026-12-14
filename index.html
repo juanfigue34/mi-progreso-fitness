@@ -51,6 +51,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
  <h3 style="margin-top:20px">Evolución de cintura</h3><div class="chart-wrap"><svg id="waistChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Gráfico de evolución de cintura"></svg></div><div class="muted" id="waistChartInfo"></div>
  <h3 style="margin-top:20px">Evolución de fuerza</h3><div class="muted">Se muestra el mayor peso registrado por semana en cada ejercicio.</div><div class="chart-controls"><select id="strengthExercise" aria-label="Seleccionar ejercicio"></select></div><div class="chart-wrap"><svg id="strengthChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Gráfico de evolución de fuerza"></svg></div><div class="muted" id="strengthChartInfo"></div>
 </section>
+<section class="panel" id="monthlyWorkoutPanel"><h2>Resumen mensual de entrenamientos</h2><p class="muted" style="font-size:12px">Ejercicios registrados, series, repeticiones y volumen de trabajo.</p><div id="monthlyWorkoutSummary" class="muted">Aún no hay entrenamientos registrados.</div></section>
 <footer>Entrena sin dolor. Por tu antecedente lumbar, evita ejercicios que provoquen síntomas y solicita orientación profesional para progresar cargas. La rutina es una base ajustable, no una indicación médica.</footer>
 </main>
 <script>
@@ -67,7 +68,7 @@ state.history ??= []; state.body ??= []; state.measures ??= []; state.logs ??= {
 const routines = state.routines || baseRoutines;
 const today=new Date(); const weekKey=`${today.getFullYear()}-W${Math.ceil((((today-new Date(today.getFullYear(),0,1))/86400000)+new Date(today.getFullYear(),0,1).getDay())/7)}`;
 if(state.week!==weekKey){
- if(state.week && Object.keys(state.logs).length) state.history.push({week:state.week,logs:state.logs,savedAt:new Date().toISOString()});
+ if(state.week && Object.keys(state.logs).length) state.history.push({week:state.week,logs:state.logs,savedAt:new Date().toISOString(),routines:JSON.parse(JSON.stringify(routines))});
  state.week=weekKey;state.logs={};state.notes={};save();
 }
 let day=0;
@@ -252,9 +253,37 @@ function renderCharts(){
  const exercises=[]; routines.forEach((r,d)=>r.ex.forEach((e,i)=>exercises.push({key:`${d}_${i}`,name:e[0]})));
  const sel=document.getElementById('strengthExercise'); const previous=sel.value; sel.innerHTML=exercises.map(e=>`<option value="${e.key}">${e.name}</option>`).join(''); if(exercises.some(e=>e.key===previous))sel.value=previous;
  const chosen=sel.value; const [d,e]=chosen.split('_').map(Number); const vals=[];
- allWorkoutLogs().forEach(w=>{let maxW=null;Object.entries(w.logs).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m && Number(m[2])===d && Number(m[3])===e && v.w!==undefined && v.w!=='' && Number(v.w)>0)maxW=Math.max(maxW??0,Number(v.w));});if(maxW!==null)vals.push({label:w.week.replace(/^\d{4}-W/, 'S'),value:maxW});});
+ allWorkoutLogs().forEach(w=>{let maxW=null;Object.entries(w.logs).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\\d+)_(\\d+)$/);if(m&&Number(m[2])===d&&Number(m[3])===e&&v.w!==undefined&&v.w!==''&&Number(v.w)>0)maxW=Math.max(maxW??0,Number(v.w));});if(maxW!==null)vals.push({label:w.week.replace(/^\\d{4}-W/,'S'),value:maxW});});
  drawLine('strengthChart',vals,' kg','Registra pesos en tus series.');
  document.getElementById('strengthChartInfo').textContent=vals.length?`${vals.length} semanas con peso registrado.`:'El gráfico se irá formando al registrar pesos en los ejercicios.';
+ renderMonthlyWorkoutSummary();
+}
+function monthFromWeek(week){
+ const m=String(week||'').match(/^(\\d{4})-W(\\d{1,2})$/);if(!m)return 'Mes no identificado';
+ const year=Number(m[1]),weekNo=Number(m[2]),jan4=new Date(year,0,4),day=jan4.getDay()||7;
+ const monday=new Date(year,0,4-day+1+(weekNo-1)*7);
+ return monday.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
+}
+function renderMonthlyWorkoutSummary(){
+ const target=document.getElementById('monthlyWorkoutSummary');if(!target)return;
+ const records=[...(state.history||[]),{week:state.week,logs:state.logs||{},routines:routines}],months=new Map();
+ records.forEach(snap=>{
+  const month=monthFromWeek(snap.week);if(!months.has(month))months.set(month,new Map());
+  const groups=months.get(month),savedRoutines=snap.routines||null;
+  Object.entries(snap.logs||{}).forEach(([key,v])=>{
+   const m=key.match(/^(.+)_([0-4])_(\\d+)_(\\d+)$/);if(!m||!v)return;
+   const d=Number(m[2]),e=Number(m[3]),hasData=(v.w!==undefined&&v.w!=='')||(v.r!==undefined&&v.r!=='')||!!v.done;if(!hasData)return;
+   const name=savedRoutines?.[d]?.ex?.[e]?.[0]||routines[d]?.ex?.[e]?.[0]||`Ejercicio ${e+1} · día ${d+1}`,keyId=`${d}_${e}_${name}`;
+   if(!groups.has(keyId))groups.set(keyId,{name,sets:0,completed:0,reps:0,volume:0});
+   const item=groups.get(keyId),weight=Number(v.w)||0,reps=Number(v.r)||0;item.sets++;if(v.done)item.completed++;if(reps>0)item.reps+=reps;if(weight>0&&reps>0)item.volume+=weight*reps;
+  });
+ });
+ const sorted=[...months.entries()].filter(([,items])=>items.size).reverse();
+ if(!sorted.length){target.innerHTML='<p class="muted">Aún no hay registros de ejercicios para comparar.</p>';return;}
+ target.innerHTML=sorted.map(([month,items])=>{
+  const rows=[...items.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')),totalSets=rows.reduce((a,x)=>a+x.sets,0),totalDone=rows.reduce((a,x)=>a+x.completed,0),totalVolume=rows.reduce((a,x)=>a+x.volume,0);
+  return `<div style="margin:14px 0;padding-top:10px;border-top:1px solid var(--line)"><h3 style="text-transform:capitalize">${escapeHtml(month)}</h3><p class="muted" style="font-size:12px">${rows.length} ejercicios · ${totalDone}/${totalSets} series completadas · ${Math.round(totalVolume).toLocaleString('es-CL')} kg·reps de volumen</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="text-align:left;padding:7px">Ejercicio</th><th style="padding:7px">Series</th><th style="padding:7px">Reps</th><th style="padding:7px">Volumen</th></tr></thead><tbody>${rows.map(x=>`<tr style="border-top:1px solid var(--line)"><td style="padding:7px">${escapeHtml(x.name)}</td><td style="text-align:center;padding:7px">${x.completed}/${x.sets}</td><td style="text-align:center;padding:7px">${x.reps}</td><td style="text-align:center;padding:7px">${Math.round(x.volume).toLocaleString('es-CL')}</td></tr>`).join('')}</tbody></table></div></div>`;
+ }).join('');
 }
 document.getElementById('strengthExercise').addEventListener('change',renderCharts);
 document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Ejercicio","Serie","Peso kg","Repeticiones","Completada"]];routines.forEach((r,d)=>r.ex.forEach((e,i)=>{for(let s=0;s<e[1];s++){let v=state.logs[id(d,i,s)]||{};rows.push([state.week,r.day,e[0],s+1,v.w||"",v.r||"",v.done?"Sí":"No"]);}}));rows.push([],["MEDIDAS CORPORALES","Fecha","Cintura cm","Pecho cm","Brazo cm","Cadera cm","Muslo cm"]);(state.measures||[]).forEach(m=>rows.push(["",m.date,m.waist??"",m.chest??"",m.arm??"",m.hip??"",m.thigh??""]));let csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="mi_historial_fitness.csv";a.click();URL.revokeObjectURL(a.href);};
