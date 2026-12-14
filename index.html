@@ -303,7 +303,8 @@ document.getElementById("backupFileInput").addEventListener("change",async event
   if(file.size>10*1024*1024)throw new Error("El archivo supera el límite de 10 MB.");
   const backup=JSON.parse(await file.text()),restored=backup&&backup.state;
   if(!backup||backup.format!=="mi-progreso-fitness-backup"||backup.version!==1||!restored||typeof restored!=="object"||Array.isArray(restored))throw new Error("El archivo no es una copia válida de Mi Progreso Fitness.");
-  for(const key of ["logs","history","body","measures"]){if(restored[key]!=null&&(typeof restored[key]!=="object"||Array.isArray(restored[key])&&key!=="history"))throw new Error("La copia contiene datos inválidos ("+key+").");}
+  if(restored.logs!=null&&(typeof restored.logs!=="object"||Array.isArray(restored.logs)))throw new Error("La copia contiene registros inválidos.");
+  for(const key of ["history","body","measures","routines"]){if(restored[key]!=null&&!Array.isArray(restored[key]))throw new Error("La copia contiene datos inválidos ("+key+").");}
   if(!confirm("Se reemplazarán los datos actuales por la copia seleccionada. ¿Continuar?"))return;
   localStorage.setItem(KEY,JSON.stringify(restored));
   alert("Copia restaurada correctamente. La aplicación se actualizará.");
