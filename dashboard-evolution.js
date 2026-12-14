@@ -23,7 +23,7 @@ function coachAdvice(s){
  const snapshots=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{}}));
  snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{}});
  const byExercise=new Map();
- let validSets=0,lowReps=0,hardSets=0,limitSets=0;
+ let validSets=0;
  snapshots.forEach((snap,weekIndex)=>{
   Object.entries(snap.logs).forEach(([key,v])=>{
    const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);
@@ -31,9 +31,6 @@ function coachAdvice(s){
    const w=num(v.w),r=num(v.r);
    if(w==null||r==null||r<=0)return;
    validSets++;
-   if(r<8)lowReps++;
-   if(v.effort==='hard')hardSets++;
-   if(v.effort==='limit')limitSets++;
    const exercise=m[2]+'_'+m[3],session=weekIndex+'_'+m[2];
    if(!byExercise.has(exercise))byExercise.set(exercise,new Map());
    const sessions=byExercise.get(exercise);
@@ -41,6 +38,11 @@ function coachAdvice(s){
    sessions.get(session).push({weight:w,reps:r,effort:String(v.effort||'')});
   });
  });
+ const recentSets=[];
+ byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
+ const lowReps=recentSets.filter(x=>x.reps<8).length;
+ const hardSets=recentSets.filter(x=>x.effort==='hard').length;
+ const limitSets=recentSets.filter(x=>x.effort==='limit').length;
  if(!validSets)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y marca las series completadas. El entrenador necesita varias sesiones registradas para recomendar cambios con fundamento.'};
  const recovery=s.fitnessRecoveryCheck||{};
  const fatigue=Number(recovery.fatigue)||0,days=Number(recovery.fatigueDays)||0,rest=Number(recovery.restHours??48);
