@@ -261,4 +261,6 @@ document.getElementById("exportBtn").onclick=()=>{let rows=[["Semana","Dia","Eje
 document.getElementById("resetBtn").onclick=()=>{if(confirm("¿Borrar los registros de esta semana? Exporta el CSV antes si quieres conservarlos.")){state.logs={};state.notes={};save();render();}};
 render();renderBody();renderMeasures();renderCharts();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
-</script></body></html>
+</script>
+<script src="./dashboard-evolution.js"></script>
+</body></html>
