@@ -21,7 +21,7 @@ function getMeasures(s){return (s.measures||[]).filter(x=>num(x.waist)!=null).ma
 function getDoneDays(s){const keys=new Set();const logs=[...(s.history||[]).map(x=>x.logs||{}),s.logs||{}];logs.forEach(obj=>Object.entries(obj).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v&&v.done)keys.add(m[1]+'_'+m[2]);}));return keys.size}
 function coachAdvice(s){
  const snapshots=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{},routines:x.routines||s.routines||[]}));
- snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{},routines:s.routines||[]});
+ snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{},routines:s.routines||(typeof baseRoutines!=='undefined'?baseRoutines:[])});
  const byExercise=new Map();
  let validSets=0;
  snapshots.forEach((snap,weekIndex)=>{
