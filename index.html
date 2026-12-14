@@ -24,7 +24,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 .guide-illustration{display:block;width:100%;max-width:220px;height:150px;object-fit:contain;margin:10px auto 4px;border-radius:12px;background:#f4f7fb;border:1px solid var(--line)}
 
 .auth-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 0}.auth-card{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.auth-brand{font-size:21px;font-weight:800}.auth-card label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}.auth-card input,.auth-card select,.auth-card textarea{width:100%;background:#0b1422;border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:11px;font:inherit}.auth-card select{margin:0}.auth-submit{width:100%;margin-top:16px}.auth-card details{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.auth-card summary{cursor:pointer;color:var(--blue);font-weight:700}.auth-card h3{margin-top:18px}.auth-message{padding:10px 0;color:var(--muted);font-size:14px}.auth-note{font-size:12px}.auth-logout{margin-top:14px}.admin-panel{max-width:680px;margin:20px auto;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px}.admin-user{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.admin-user button{margin-left:5px}.admin-panel[hidden],main[hidden],.auth-gate[hidden]{display:none!important}
-</style>
+.app-tabs{display:flex;gap:8px;overflow-x:auto;margin:16px 0 12px;padding:4px 1px;scrollbar-width:thin}.app-tabs button{flex:1;min-width:112px;white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted)}.app-tabs button.active{background:var(--green);border-color:var(--green);color:#062016}.app-pane{min-width:0}.app-pane[hidden]{display:none!important}.app-section-title{margin:8px 2px 12px;color:var(--muted);font-size:13px}</style>
 </head>
 <body><section id="authGate" class="auth-gate"><div class="auth-card"><div class="auth-brand">🏋️ MI PROGRESO FITNESS</div><p class="muted">Tu entrenamiento, tus objetivos y tu evolución.</p><div id="authMessage" class="auth-message" role="status"></div><form id="loginForm"><h2>Iniciar sesión</h2><label>Correo electrónico</label><input id="loginEmail" type="email" autocomplete="email" required><label>Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" required><button class="primary auth-submit" type="submit">Entrar</button></form><details id="registerDetails"><summary>Crear una cuenta nueva</summary><form id="registerForm"><label>Correo electrónico</label><input id="registerEmail" type="email" autocomplete="email" required><label>Contraseña (mínimo 8 caracteres)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required><h3>Cuéntanos qué entrenamiento necesitas</h3><label>Objetivo</label><select id="goal"><option value="bajar peso">Bajar de peso</option><option value="ganar músculo">Ganar músculo</option><option value="mejorar condición física">Mejorar condición física</option><option value="mantener">Mantenerme</option></select><label>Tipo de ejercicio</label><select id="exerciseType"><option>Musculación</option><option>Cardio</option><option>Mixto (fuerza y cardio)</option><option>Movilidad y bajo impacto</option><option>Calistenia</option></select><label>Nivel</label><select id="level"><option>Principiante</option><option>Intermedio</option><option>Avanzado</option></select><label>Días disponibles por semana</label><select id="days"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select><label>Duración por sesión</label><select id="duration"><option>30 minutos</option><option selected>45 minutos</option><option>60 minutos</option><option>90 minutos</option></select><label>¿Dónde entrenas?</label><select id="place"><option>Gimnasio</option><option>Casa</option><option>Ambos</option></select><label>Equipamiento disponible</label><input id="equipment" placeholder="Ej.: máquinas, mancuernas, bandas"><label>Grupos musculares prioritarios</label><input id="priorities" placeholder="Ej.: espalda, piernas"><label>Limitaciones o ejercicios que debes evitar</label><textarea id="limitations" rows="2" placeholder="Escribe ninguno si no tienes"></textarea><button class="primary auth-submit" type="submit">Solicitar acceso</button><p class="muted auth-note">Tu cuenta quedará pendiente de aprobación por el administrador.</p></form></details><button id="logoutButton" class="auth-logout" hidden>Cerrar sesión</button></div></section><section id="adminPanel" class="admin-panel" hidden><h2>Solicitudes de acceso</h2><p class="muted">Aprueba o rechaza las cuentas registradas.</p><div id="pendingUsers">Cargando solicitudes…</div></section><main hidden>
 <header class="top"><div><div class="eyebrow">TU PLAN DE RECOMPOSICIÓN</div><div class="brand">MI PROGRESO FITNESS</div></div><div style="font-size:28px">🏋️</div></header>
@@ -399,6 +399,42 @@ document.getElementById("backupFileInput").addEventListener("change",async event
  }catch(error){alert("No se pudo restaurar la copia: "+error.message);}
  finally{event.target.value="";}
 });
+function buildMainTabs(){
+ const main=document.querySelector('main');
+ const nav=document.createElement('nav');nav.className='app-tabs';nav.setAttribute('aria-label','Secciones principales');
+ const panes=[
+  {id:'trainingPane',label:'Entrenamiento',nodes:['tabs','dayTitle','sessionWarmup','exerciseList','sessionStretch','notes','exportBtn','resetBtn']},
+  {id:'progressPane',label:'Mi evolución',nodes:['bodyWeight','bodyHistory','measurePanel','chartsPanel','monthlyWorkoutPanel']},
+  {id:'toolsPane',label:'Herramientas',nodes:['backupPanel']}
+ ];
+ const getNode=id=>document.getElementById(id);
+ const paneEls=[];
+ panes.forEach((p,i)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=p.label;button.dataset.appTab=p.id;button.className=i===0?'active':'';
+  nav.appendChild(button);
+  const pane=document.createElement('section');pane.id=p.id;pane.className='app-pane';pane.hidden=i!==0;
+  const heading=document.createElement('div');heading.className='app-section-title';heading.textContent=p.id==='trainingPane'?'Tu rutina y registro diario':p.id==='progressPane'?'Revisa tus resultados y avances':'Respalda o administra tus datos';
+  pane.appendChild(heading);main.appendChild(pane);paneEls.push(pane);
+  p.nodes.forEach(id=>{
+   const node=getNode(id);if(!node)return;
+   let target=node;
+   if(id==='dayTitle')target=node.closest('.panel');
+   else if(id==='notes')target=node.closest('.panel');
+   else if(id==='exportBtn'||id==='resetBtn')target=node.closest('.actions');
+   else if(id==='bodyWeight')target=node.closest('.panel');
+   else if(id==='bodyHistory')target=node.closest('.panel');
+   if(target&&!pane.contains(target))pane.appendChild(target);
+  });
+ });
+ const progressCard=main.querySelector('#progressText')?.closest('.panel');
+ if(progressCard)main.insertBefore(nav,progressCard.nextSibling);
+ nav.addEventListener('click',e=>{
+  const b=e.target.closest('[data-app-tab]');if(!b)return;
+  nav.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+  paneEls.forEach(p=>p.hidden=p.id!==b.dataset.appTab);
+ });
+}
+buildMainTabs();
 render();renderBody();renderMeasures();renderCharts();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
