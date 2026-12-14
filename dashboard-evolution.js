@@ -1,149 +1,65 @@
-/* Mi Progreso Fitness — panel de evolución seguro.
-   Solo lectura: no modifica localStorage ni las rutinas existentes.
-   Requiere cargarse DESPUÉS del script principal de index.html. */
-(function () {
-  'use strict';
-  const STORAGE_KEY = 'miProgresoFitness_v1';
-  const get = (id) => document.getElementById(id);
-  const numberOrNull = (value) => {
-    if (value === null || value === undefined || value === '') return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  };
-  const format = (value) => value === null ? '—' : value.toFixed(1);
-  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[ch]);
+/* Mi Progreso Fitness — panel de evolución. Lee miProgresoFitness_v1 sin borrar datos. */
+(function(){'use strict';const KEY='miProgresoFitness_v1',$=id=>document.getElementById(id),num=v=>Number.isFinite(Number(v))?Number(v):null,fmt=(v,d=1)=>v==null?'—':Number(v).toFixed(d),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}function delta(a,b,u){return a==null||b==null?'Sin datos suficientes':`${b-a>0?'+':''}${fmt(b-a)} ${u}`}function metric(t,a,b,u,lower){let d=a==null||b==null?'Registra más datos':delta(a,b,u),h='';if(a!=null&&b!=null){let x=b-a;h=x===0?'Sin cambios':(lower?(x<0?'Disminuyó':'Aumentó'):(x>0?'Aumentó':'Disminuyó'));}return `<article class="evo-card"><small>${t}</small><strong>${fmt(b)} ${b==null?'':u}</strong><span>Inicio: ${fmt(a)} ${a==null?'':u}</span><b>${d}</b><em>${h}</em></article>`}function render(){let host=$('chartsPanel');if(!host||$('evolutionDashboard'))return;let s=read(),body=(s.body||[]).map(x=>({v:num(x.weight),t:Number(x.timestamp)||0})).filter(x=>x.v!=null).sort((a,b)=>a.t-b.t),measures=(s.measures||[]).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0)),first=body[0]?.v??null,last=body.at(-1)?.v??null,fields=[['waist','Cintura'],['chest','Pecho'],['arm','Brazo'],['hip','Cadera'],['thigh','Muslo']],cards=fields.map(([k,n])=>{let a=measures.find(x=>num(x[k])!=null)?.[k]??null,b=[...measures].reverse().find(x=>num(x[k])!=null)?.[k]??null;return metric(n,num(a),num(b),'cm',k==='waist')}).join(''),week=new Set();Object.entries(s.logs||{}).forEach(([k,v])=>{let m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v?.done)week.add(+m[2])});let panel=document.createElement('section');panel.id='evolutionDashboard';panel.className='panel';panel.innerHTML=`<style>#evolutionDashboard .evo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}#evolutionDashboard .evo-card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px}#evolutionDashboard .evo-card small,#evolutionDashboard .evo-card span,#evolutionDashboard .evo-card em{display:block;color:var(--muted);font-size:11px;font-style:normal;line-height:1.5}#evolutionDashboard .evo-card strong{display:block;font-size:23px;margin:5px 0}#evolutionDashboard .evo-card b{display:block;font-size:12px;margin-top:4px}@media(min-width:520px){#evolutionDashboard .evo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}</style><h2>Tu evolución física</h2><p class="muted" style="font-size:12px">Comparación del primer registro con el más reciente.</p><div class="evo-grid">${metric('Peso corporal',first,last,'kg',true)}${cards}</div><h3>Constancia de esta semana</h3><p class="muted" style="font-size:12px">Días con al menos una serie completada.</p><b>${week.size} de 5 días completados</b><h3 style="margin-top:18px">Resumen del mes</h3><p class="muted">Registros de peso este mes: ${body.filter(x=>x.t>=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime()).length}<br>Registros de medidas: ${measures.length}</p>`;host.insertAdjacentElement('afterend',panel)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render()})();
 
-  function readState() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (error) {
-      console.warn('Panel de evolución: no se pudieron leer los registros.', error);
-      return {};
-    }
-  }
-
-  function metricCard(label, first, latest, unit, lowerIsBetter) {
-    let change = 'Registra más datos';
-    let trend = '';
-    if (first !== null && latest !== null) {
-      const difference = latest - first;
-      change = `${difference > 0 ? '+' : ''}${difference.toFixed(1)} ${unit}`;
-      trend = difference === 0 ? 'Sin cambios' :
-        ((lowerIsBetter ? difference < 0 : difference > 0) ? 'Disminuyó' : 'Aumentó');
-    }
-    return `<article class="evo-card"><small>${escapeHTML(label)}</small>` +
-      `<strong>${format(latest)}${latest === null ? '' : ` ${unit}`}</strong>` +
-      `<span>Primer registro: ${format(first)}${first === null ? '' : ` ${unit}`}</span>` +
-      `<b>${change}</b><em>${trend}</em></article>`;
-  }
-
-  function render() {
-    const anchor = get('chartsPanel');
-    if (!anchor || get('evolutionDashboard')) return;
-
-    const state = readState();
-    const bodyRecords = (Array.isArray(state.body) ? state.body : [])
-      .map((item) => ({ value: numberOrNull(item && item.weight), time: numberOrNull(item && item.timestamp) }))
-      .filter((item) => item.value !== null)
-      .sort((a, b) => (a.time || 0) - (b.time || 0));
-    const measureRecords = (Array.isArray(state.measures) ? state.measures : [])
-      .filter((item) => item && typeof item === 'object')
-      .slice()
-      .sort((a, b) => (numberOrNull(a.timestamp) || 0) - (numberOrNull(b.timestamp) || 0));
-
-    const firstWeight = bodyRecords.length ? bodyRecords[0].value : null;
-    const lastWeight = bodyRecords.length ? bodyRecords[bodyRecords.length - 1].value : null;
-    const measureDefinitions = [
-      ['waist', 'Cintura'], ['chest', 'Pecho'], ['arm', 'Brazo'],
-      ['hip', 'Cadera'], ['thigh', 'Muslo']
-    ];
-    const measureCards = measureDefinitions.map(([key, label]) => {
-      const values = measureRecords.map((item) => numberOrNull(item[key])).filter((value) => value !== null);
-      return metricCard(label, values.length ? values[0] : null,
-        values.length ? values[values.length - 1] : null, 'cm', key === 'waist');
-    }).join('');
-
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const monthBody = bodyRecords.filter((item) => item.time !== null && item.time >= monthStart);
-    const monthMeasures = measureRecords.filter((item) => {
-      const timestamp = numberOrNull(item.timestamp);
-      return timestamp !== null && timestamp >= monthStart;
-    });
-
-    const allLogs = [];
-    if (Array.isArray(state.history)) {
-      state.history.forEach((entry) => {
-        if (entry && entry.logs && typeof entry.logs === 'object') allLogs.push(entry.logs);
-      });
-    }
-    allLogs.push(state.logs && typeof state.logs === 'object' ? state.logs : {});
-
-    const completedDays = new Set();
-    allLogs.forEach((logs) => {
-      Object.entries(logs).forEach(([key, value]) => {
-        const match = key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);
-        if (match && value && value.done) completedDays.add(`${match[1]}_${match[2]}`);
-      });
-    });
-
-    const currentWeekDays = new Set();
-    Object.entries(state.logs && typeof state.logs === 'object' ? state.logs : {}).forEach(([key, value]) => {
-      const match = key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);
-      if (match && value && value.done) currentWeekDays.add(Number(match[2]));
-    });
-    const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-    const daysHTML = weekdays.map((day, index) =>
-      `<span class="evo-day ${currentWeekDays.has(index) ? 'is-done' : ''}">` +
-      `${currentWeekDays.has(index) ? '✓' : '·'} ${day}</span>`).join('');
-
-    const monthWeightChange = monthBody.length >= 2
-      ? `${monthBody[monthBody.length - 1].value - monthBody[0].value > 0 ? '+' : ''}` +
-        `${(monthBody[monthBody.length - 1].value - monthBody[0].value).toFixed(1)} kg`
-      : 'Aún faltan dos registros de peso este mes.';
-
-    const panel = document.createElement('section');
-    panel.id = 'evolutionDashboard';
-    panel.className = 'panel';
-    panel.innerHTML = `
-      <style>
-        #evolutionDashboard .evo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-        #evolutionDashboard .evo-card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}
-        #evolutionDashboard .evo-card small,#evolutionDashboard .evo-card span,#evolutionDashboard .evo-card em{display:block;color:var(--muted);font-size:11px;font-style:normal;line-height:1.5}
-        #evolutionDashboard .evo-card strong{display:block;font-size:22px;margin:5px 0;overflow-wrap:anywhere}
-        #evolutionDashboard .evo-card b{display:block;font-size:12px;margin-top:4px}
-        #evolutionDashboard .evo-days{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-        #evolutionDashboard .evo-day{font-size:11px;padding:7px 9px;border-radius:9px;background:var(--panel2);color:var(--muted)}
-        #evolutionDashboard .evo-day.is-done{background:#174b3a;color:#a9f2d0}
-        #evolutionDashboard .evo-month{font-size:13px;line-height:1.8;color:var(--muted)}
-        @media(min-width:520px){#evolutionDashboard .evo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      </style>
-      <h2>Tu evolución física</h2>
-      <p class="muted" style="font-size:12px">Comparación del primer registro con el más reciente. Este panel solo lee tus datos guardados.</p>
-      <div class="evo-grid">${metricCard('Peso corporal', firstWeight, lastWeight, 'kg', true)}${measureCards}</div>
-      <h3>Constancia de esta semana</h3>
-      <p class="muted" style="font-size:12px">Días con al menos una serie marcada como completada.</p>
-      <div class="evo-days">${daysHTML}</div>
-      <b>${currentWeekDays.size} de 5 días completados</b>
-      <h3 style="margin-top:18px">Resumen del mes</h3>
-      <div class="evo-month">Registros de peso este mes: <b>${monthBody.length}</b><br>
-      Registros de medidas este mes: <b>${monthMeasures.length}</b><br>
-      Cambio de peso en el mes: <b>${monthWeightChange}</b><br>
-      Días completados guardados en el historial: <b>${completedDays.size}</b></div>
-      <p class="muted" style="font-size:11px;margin-bottom:0">La evolución de fuerza por ejercicio está en el gráfico de arriba, en “Gráficos de progreso”.</p>`;
-    anchor.insertAdjacentElement('afterend', panel);
-  }
-
-  try {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', render, { once: true });
-    } else {
-      render();
-    }
-  } catch (error) {
-    console.error('No se pudo mostrar el panel de evolución. La rutina principal permanece independiente.', error);
-  }
+/* Mi Progreso Fitness — evolución + objetivos + planificación + nutrición + entrenador.
+   Compatible con la clave existente miProgresoFitness_v1. No reinicia ni reemplaza datos. */
+(function(){
+'use strict';
+const KEY='miProgresoFitness_v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v!==''&&v!=null&&Number.isFinite(Number(v))?Number(v):null;
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+function write(patch){const s=read();Object.assign(s,patch);localStorage.setItem(KEY,JSON.stringify(s));return s;}
+function dateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function panel(title,body){return `<section class="panel"><h2>${title}</h2>${body}</section>`}
+function addStyle(){if($('fitnessUpgradeStyle'))return;const st=document.createElement('style');st.id='fitnessUpgradeStyle';st.textContent=`
+#fitnessUpgrade .fu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}#fitnessUpgrade .fu-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}#fitnessUpgrade label{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}#fitnessUpgrade input,#fitnessUpgrade select,#fitnessUpgrade textarea{width:100%;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}#fitnessUpgrade button{margin-top:9px}#fitnessUpgrade .fu-progress{height:9px;background:#263449;border-radius:20px;overflow:hidden;margin-top:7px}#fitnessUpgrade .fu-progress span{display:block;height:100%;background:var(--green)}#fitnessUpgrade .fu-muted{color:var(--muted);font-size:12px;line-height:1.5}#fitnessUpgrade .fu-list{display:grid;gap:8px;margin-top:10px}#fitnessUpgrade .fu-item{background:#0b1422;border:1px solid var(--line);border-radius:10px;padding:10px}#fitnessUpgrade .fu-item strong{display:block}#fitnessUpgrade .fu-actions{display:flex;gap:8px;flex-wrap:wrap}#fitnessUpgrade .fu-actions button{flex:1}#fitnessUpgrade .fu-good{color:#72ddb0}#fitnessUpgrade .fu-warn{color:#ffd080}@media(max-width:390px){#fitnessUpgrade .fu-grid{grid-template-columns:1fr}}`;
+document.head.appendChild(st);}
+function getBody(s){return (s.body||[]).map(x=>num(x.weight)).filter(x=>x!=null)}
+function getMeasures(s){return (s.measures||[]).filter(x=>num(x.waist)!=null).map(x=>num(x.waist))}
+function getDoneDays(s){const keys=new Set();const logs=[...(s.history||[]).map(x=>x.logs||{}),s.logs||{}];logs.forEach(obj=>Object.entries(obj).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v&&v.done)keys.add(m[1]+'_'+m[2]);}));return keys.size}
+function coachAdvice(s){
+ const logs=s.logs||{},routines=s.routines||[];let completed=0,weighted=0,low=0,high=0;
+ Object.values(logs).forEach(v=>{if(v&&v.done)completed++;const w=num(v&&v.w),r=num(v&&v.r);if(w!=null&&r!=null&&r>0){weighted++;if(r>=12)high++;if(r<8)low++;}});
+ if(!weighted)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y series completadas. Con varias sesiones podremos detectar tendencias y sugerir ajustes con más fundamento.'};
+ if(low>=2)return {kind:'warn',title:'Prioriza técnica y recuperación',body:'Hay series registradas con menos de 8 repeticiones. No aumentes la carga automáticamente; revisa esfuerzo, descanso y técnica. Si aparece dolor, detén el ejercicio.'};
+ if(high>=2)return {kind:'good',title:'Posible momento de progresar',body:'Hay varias series con 12 o más repeticiones registradas. Si completaste el rango previsto con técnica estable, sin dolor y dejando 1–3 repeticiones en reserva durante al menos dos sesiones, podrías probar el incremento mínimo disponible.'};
+ return {kind:'info',title:'Mantén la carga y consolida',body:'Los registros todavía no justifican un aumento claro. Repite la carga, busca completar el rango previsto con técnica estable y registra cómo te sentiste.'};
+}
+function init(){
+ if(!$('chartsPanel')||$('fitnessUpgrade'))return;
+ addStyle();let s=read();
+ const goals=s.fitnessGoals||{weight:'',waist:'',weekly:5};
+ const planner=s.fitnessPlanner||{days:[true,true,true,true,true,false,false]};
+ const meals=s.fitnessMeals||[];
+ const today=dateKey();
+ const nutritionToday=meals.filter(m=>m.date===today);
+ const wt=getBody(s).at(-1),waist=getMeasures(s).at(-1);
+ const weightGoal=num(goals.weight),waistGoal=num(goals.waist);
+ const weightPct=wt!=null&&weightGoal!=null&&getBody(s).length>1?Math.max(0,Math.min(100,Math.round(Math.abs((getBody(s)[0]-wt)/(getBody(s)[0]-weightGoal||1))*100))):0;
+ const waistPct=waist!=null&&waistGoal!=null&&getMeasures(s).length>1?Math.max(0,Math.min(100,Math.round(Math.abs((getMeasures(s)[0]-waist)/(getMeasures(s)[0]-waistGoal||1))*100))):0;
+ const coach=coachAdvice(s);
+ const weekNames=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+ const totalKcal=nutritionToday.reduce((a,m)=>a+(num(m.kcal)||0),0),totalProtein=nutritionToday.reduce((a,m)=>a+(num(m.protein)||0),0),totalWater=nutritionToday.reduce((a,m)=>a+(num(m.water)||0),0);
+ const root=document.createElement('div');root.id='fitnessUpgrade';
+ root.innerHTML=`
+ ${panel('Objetivos y metas físicas',`<p class="fu-muted">Define tus metas. Se guardan en este dispositivo junto con tus datos actuales.</p><div class="fu-grid"><div class="fu-card"><label for="fuWeightGoal">Peso objetivo (kg)</label><input id="fuWeightGoal" type="number" min="1" step=".1" value="${esc(goals.weight)}"><div class="fu-muted">Último peso: ${wt==null?'Sin registro':wt.toFixed(1)+' kg'}</div><div class="fu-progress"><span style="width:${weightPct}%"></span></div><div class="fu-muted">Progreso orientativo: ${weightPct}%</div></div><div class="fu-card"><label for="fuWaistGoal">Cintura objetivo (cm)</label><input id="fuWaistGoal" type="number" min="1" step=".1" value="${esc(goals.waist)}"><div class="fu-muted">Última cintura: ${waist==null?'Sin registro':waist.toFixed(1)+' cm'}</div><div class="fu-progress"><span style="width:${waistPct}%"></span></div><div class="fu-muted">Progreso orientativo: ${waistPct}%</div></div></div><label for="fuWeeklyGoal">Meta de entrenamientos por semana</label><select id="fuWeeklyGoal">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${Number(goals.weekly)===n?'selected':''}>${n} días</option>`).join('')}</select><button class="primary" id="fuSaveGoals">Guardar objetivos</button><p class="fu-muted">El porcentaje se calcula desde el primer registro disponible; es orientativo y no predice una fecha de llegada.</p>`)}
+ ${panel('Planificador semanal',`<p class="fu-muted">Marca los días que quieres reservar para entrenar. Puedes cambiar el plan cuando lo necesites.</p><div class="fu-grid">${weekNames.map((d,i)=>`<label class="fu-card"><input type="checkbox" data-fu-day="${i}" ${planner.days[i]?'checked':''} style="width:auto;margin-right:7px">${d}</label>`).join('')}</div><button class="primary" id="fuSavePlan">Guardar planificación</button><div class="fu-muted">Plan actual: ${planner.days.filter(Boolean).length} días por semana.</div>`)}
+ ${panel('Nutrición e hidratación',`<div class="fu-grid"><div class="fu-card"><b>${Math.round(totalKcal)} kcal</b><div class="fu-muted">Calorías registradas hoy</div></div><div class="fu-card"><b>${Math.round(totalProtein)} g</b><div class="fu-muted">Proteínas registradas hoy</div></div><div class="fu-card"><b>${(totalWater/1000).toFixed(2)} L</b><div class="fu-muted">Agua registrada hoy</div></div></div><div class="fu-grid"><div><label for="fuMeal">Comida / alimento</label><input id="fuMeal" placeholder="Ej. almuerzo"></div><div><label for="fuKcal">Calorías (kcal)</label><input id="fuKcal" type="number" min="0" placeholder="Ej. 550"></div><div><label for="fuProtein">Proteínas (g)</label><input id="fuProtein" type="number" min="0" step=".1" placeholder="Ej. 35"></div><div><label for="fuWater">Agua (ml)</label><input id="fuWater" type="number" min="0" placeholder="Ej. 500"></div></div><button class="primary" id="fuAddMeal">Guardar registro de hoy</button><div class="fu-list">${nutritionToday.slice().reverse().map(m=>`<div class="fu-item"><strong>${esc(m.name||'Registro')}</strong><span class="fu-muted">${num(m.kcal)||0} kcal · ${num(m.protein)||0} g proteína · ${num(m.water)||0} ml agua</span></div>`).join('')||'<p class="fu-muted">Todavía no hay registros de nutrición hoy.</p>'}</div><p class="fu-muted">Este registro es manual. La aplicación no calcula necesidades nutricionales médicas ni reemplaza asesoría profesional.</p>`)}
+ ${panel('Fotografías de progreso',`<p class="fu-muted">Guarda fotografías privadas en este navegador para comparar tu evolución. Las imágenes no se suben a ningún servidor.</p><label for="fuPhotoInput">Agregar fotografía</label><input id="fuPhotoInput" type="file" accept="image/*"><div id="fuPhotoGallery" class="fu-grid"><p class="fu-muted">Cargando fotografías…</p></div>`)}
+ ${panel('Entrenador inteligente',`<div class="fu-card"><b class="${coach.kind==='good'?'fu-good':coach.kind==='warn'?'fu-warn':''}">${coach.title}</b><p class="fu-muted">${coach.body}</p></div><p class="fu-muted">Análisis preliminar basado en los datos ingresados. No aumenta cargas automáticamente. Prioriza técnica, recuperación y ausencia de dolor.</p>`)}
+ ${panel('Resumen y estadísticas',`<div class="fu-grid"><div class="fu-card"><b>${getDoneDays(s)}</b><div class="fu-muted">Días con entrenamiento registrado en historial</div></div><div class="fu-card"><b>${(s.body||[]).length}</b><div class="fu-muted">Registros de peso corporal</div></div><div class="fu-card"><b>${(s.measures||[]).length}</b><div class="fu-muted">Registros de medidas</div></div><div class="fu-card"><b>${meals.length}</b><div class="fu-muted">Registros de nutrición guardados</div></div></div><p class="fu-muted">Puedes seguir usando el botón Exportar historial CSV de la aplicación para descargar los registros de entrenamiento y medidas. Los nuevos objetivos y comidas se conservan en el almacenamiento local.</p>`)}
+ `;
+ $('chartsPanel').insertAdjacentElement('afterend',root);
+ // Fotografías guardadas en IndexedDB, separadas del almacenamiento de rutinas.
+ const photoDb=()=>new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB no disponible'));return;}const req=indexedDB.open('MiProgresoFitnessMedia',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('photos'))db.createObjectStore('photos',{keyPath:'id',autoIncrement:true});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+ async function renderPhotos(){const box=$('fuPhotoGallery');if(!box)return;try{const db=await photoDb(),rows=await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readonly'),q=tx.objectStore('photos').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});box.innerHTML=rows.length?rows.sort((a,b)=>b.timestamp-a.timestamp).map(x=>`<div class="fu-card"><img src="${URL.createObjectURL(x.blob)}" alt="Foto de progreso" style="width:100%;height:190px;object-fit:cover;border-radius:9px"><div class="fu-muted">${esc(x.date)}</div><button class="secondary" data-fu-delete-photo="${x.id}">Eliminar foto</button></div>`).join(''):'<p class="fu-muted">Aún no has guardado fotografías.</p>';box.querySelectorAll('[data-fu-delete-photo]').forEach(b=>b.onclick=async()=>{const db=await photoDb();await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(Number(b.dataset.fuDeletePhoto));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});renderPhotos();});}catch(e){box.innerHTML='<p class="fu-muted">No se pudo abrir el almacenamiento de fotografías en este navegador.</p>';}}
+ $('fuPhotoInput').onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Selecciona una imagen.');return;}try{const db=await photoDb();await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').add({date:new Date().toLocaleDateString('es-CL'),timestamp:Date.now(),blob:file});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});e.target.value='';renderPhotos();}catch(err){alert('No se pudo guardar la fotografía. Prueba con una imagen más pequeña o revisa el espacio disponible.');}};
+ renderPhotos();
+ $('fuSaveGoals').onclick=()=>{const w=$('fuWeightGoal').value,wa=$('fuWaistGoal').value,weekly=Number($('fuWeeklyGoal').value);if((w!==''&&!(Number(w)>0))||(wa!==''&&!(Number(wa)>0))){alert('Introduce objetivos positivos o deja el campo vacío.');return;}write({fitnessGoals:{weight:w,waist:wa,weekly}});alert('Objetivos guardados.');};
+ $('fuSavePlan').onclick=()=>{const days=weekNames.map((_,i)=>root.querySelector(`[data-fu-day="${i}"]`).checked);write({fitnessPlanner:{days}});alert('Planificación guardada.');};
+ $('fuAddMeal').onclick=()=>{const name=$('fuMeal').value.trim(),kcal=$('fuKcal').value,protein=$('fuProtein').value,water=$('fuWater').value;if(!name&&!kcal&&!protein&&!water){alert('Ingresa al menos un dato.');return;}const fresh=read(),arr=fresh.fitnessMeals||[];arr.push({date:today,name,kcal:kcal===''?0:Number(kcal),protein:protein===''?0:Number(protein),water:water===''?0:Number(water),timestamp:Date.now()});write({fitnessMeals:arr});root.remove();init();};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
