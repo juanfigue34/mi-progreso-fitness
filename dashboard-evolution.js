@@ -21,7 +21,7 @@ function getMeasures(s){return (s.measures||[]).filter(x=>num(x.waist)!=null).ma
 function getDoneDays(s){const keys=new Set();const logs=[...(s.history||[]).map(x=>x.logs||{}),s.logs||{}];logs.forEach(obj=>Object.entries(obj).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v&&v.done)keys.add(m[1]+'_'+m[2]);}));return keys.size}
 function coachAdvice(s){
  const logs=s.logs||{},routines=s.routines||[];let completed=0,weighted=0,low=0,high=0;
- Object.values(logs).forEach(v=>{if(v&&v.done)completed++;const w=num(v&&v.w),r=num(v&&v.r);if(w!=null&&r!=null&&r>0){weighted++;if(r>=12)high++;if(r<8)low++;}});
+ Object.values(logs).forEach(v=>{if(v&&v.done)completed++;const w=num(v&&v.w),r=num(v&&v.r);if(w!=null&&r!=null&&r>0){weighted++;if(r>=12&&v.effort!=='limit'&&v.effort!=='hard')high++;if(r<8)low++;}});
  if(!weighted)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y series completadas. Con varias sesiones podremos detectar tendencias y sugerir ajustes con más fundamento.'};
  if(low>=2)return {kind:'warn',title:'Prioriza técnica y recuperación',body:'Hay series registradas con menos de 8 repeticiones. No aumentes la carga automáticamente; revisa esfuerzo, descanso y técnica. Si aparece dolor, detén el ejercicio.'};
  if(high>=2)return {kind:'good',title:'Posible momento de progresar',body:'Hay varias series con 12 o más repeticiones registradas. Si completaste el rango previsto con técnica estable, sin dolor y dejando 1–3 repeticiones en reserva durante al menos dos sesiones, podrías probar el incremento mínimo disponible.'};
@@ -76,7 +76,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
 function write(p){const s=read();Object.keys(p).forEach(k=>s[k]=p[k]);localStorage.setItem(KEY,JSON.stringify(s));return s}
 function snapshots(s){const a=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{}}));a.push({week:String(s.week||'Actual'),logs:s.logs||{}});return a}
-function parseSets(s){const out=[];snapshots(s).forEach((snap,wi)=>Object.entries(snap.logs).forEach(([key,v])=>{const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(!m||!v)return;const w=num(v.w),r=num(v.r);out.push({week:snap.week,weekIndex:wi,day:Number(m[2]),exercise:Number(m[3]),set:Number(m[4]),weight:w,reps:r,done:!!v.done});}));return out}
+function parseSets(s){const out=[];snapshots(s).forEach((snap,wi)=>Object.entries(snap.logs).forEach(([key,v])=>{const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(!m||!v)return;const w=num(v.w),r=num(v.r);out.push({week:snap.week,weekIndex:wi,day:Number(m[2]),exercise:Number(m[3]),set:Number(m[4]),weight:w,reps:r,done:!!v.done,effort:String(v.effort||'')});}));return out}
 function monthKey(t){const d=new Date(Number(t)||0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function avg(a){const x=a.filter(v=>v!=null&&Number.isFinite(v));return x.length?x.reduce((p,c)=>p+c,0)/x.length:null}
 function fmt(v,d=1){return v==null?'—':Number(v).toFixed(d)}
@@ -111,9 +111,13 @@ function render(){
    const name=routine[Number(k.split('_')[0])]?.ex?.[Number(k.split('_')[1])]?.[0]||exerciseNames[k]||('Día '+(Number(k.split('_')[0])+1)+' · Ejercicio '+(Number(k.split('_')[1])+1));
    const good=latest.length>=2&&latest.every(x=>x.reps>=12&&x.done);
    const latestWeight=avg(latest.map(x=>x.weight));
+   const atLimit=latest.some(x=>x.effort==='limit');
+   const hard=latest.some(x=>x.effort==='hard');
    let advice='Mantener carga';
    let detail='Consolida el rango de repeticiones con técnica estable y sin dolor antes de aumentar.';
-   if(good&&latestWeight!=null){advice='Posible aumento pequeño';detail='Has registrado al menos dos series de 12 o más repeticiones. Si el objetivo del ejercicio lo permite y mantienes 1–3 repeticiones en reserva, considera el incremento mínimo disponible.'}
+   if(atLimit){advice='Mantener carga · esfuerzo máximo';detail='Has indicado que al menos una serie terminó al límite (0–1 repeticiones en reserva). No aumentes todavía. Mantén la carga y evita forzar repeticiones adicionales.'}
+   else if(hard){advice='Mantener carga · esfuerzo alto';detail='Has indicado que alguna serie terminó muy exigida (2–3 repeticiones en reserva). Consolida el rendimiento antes de aumentar.'}
+   else if(good&&latestWeight!=null&&latest.every(x=>x.effort==='comfortable'||x.effort==='')){advice='Posible aumento pequeño';detail='Has registrado al menos dos series de 12 o más repeticiones. Considera el incremento mínimo solo si mantienes técnica estable, sin dolor y con esfuerzo controlado.'}
    const prevWeeks=Array.from(new Set(arr.map(x=>x.week))).slice(-3);
    if(prevWeeks.length>=3){const recent=prevWeeks.map(w=>avg(arr.filter(x=>x.week===w).map(x=>x.weight))).filter(x=>x!=null);if(recent.length===3&&Math.max(...recent)-Math.min(...recent)<0.01){advice='Posible estancamiento';detail='La carga media no cambió en tres registros semanales. Revisa descanso, técnica, repeticiones y esfuerzo antes de modificar el plan.'}}
    return {name,advice,detail,weight:latestWeight,sets:latest.length};
