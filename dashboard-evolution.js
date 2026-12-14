@@ -39,8 +39,8 @@ function coachAdvice(s){
   });
  });
  const recentSets=[];
- let sessionCount=0;
- byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());sessionCount+=ordered.length;if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
+ let hasMultipleSessions=false;
+ byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());if(ordered.length>=2)hasMultipleSessions=true;if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
  const lowReps=recentSets.filter(x=>x.reps<8).length;
  const hardSets=recentSets.filter(x=>x.effort==='hard').length;
  const limitSets=recentSets.filter(x=>x.effort==='limit').length;
@@ -59,11 +59,9 @@ function coachAdvice(s){
   if(ordered.length>=2&&qualifies(ordered[ordered.length-1])&&qualifies(ordered[ordered.length-2]))ready++;
  });
  if(ready>0)return {kind:'good',title:'Hay ejercicios con progreso posible',body:ready+' ejercicio(s) cumplen los criterios en dos sesiones distintas: al menos 2 series, 12+ repeticiones y esfuerzo cómodo. Puedes probar el incremento mínimo disponible solo si mantienes técnica estable y no aparece dolor. La carga no se cambia automáticamente.'};
- if(sessionCount<=1){
+ if(!hasMultipleSessions){
   const reps=recentSets.length?Math.round(recentSets.reduce((a,x)=>a+x.reps,0)/recentSets.length):0;
-  const weights=recentSets.map(x=>x.weight).filter(x=>x!=null);
-  const load=weights.length?Math.round(weights.reduce((a,x)=>a+x,0)/weights.length*10)/10:null;
-  return {kind:'info',title:'Primera sesión analizada',body:'Ya puedo orientarte con este registro: '+recentSets.length+' serie(s) completada(s), '+reps+' repeticiones de media'+(load==null?'':', '+load+' kg de carga media')+'. Por ahora mantén el peso y busca mejorar las repeticiones o la técnica sin llegar al fallo. En sesiones posteriores compararé tus resultados para evaluar una progresión.'};
+  return {kind:'info',title:'Primera sesión analizada',body:'Ya puedo orientarte con este registro: '+recentSets.length+' serie(s) completada(s), '+reps+' repeticiones de media. Por ahora mantén la carga de cada ejercicio y busca mejorar las repeticiones o la técnica sin llegar al fallo. En sesiones posteriores compararé cada ejercicio por separado para evaluar una progresión.'};
  }
  return {kind:'info',title:'Mantén la carga y consolida',body:'Con los registros actuales, mantén la carga y prioriza técnica estable. Para recomendar un aumento necesito comprobar el rendimiento en más de una sesión; no es necesario esperar para recibir esta orientación inicial.'};
 }
