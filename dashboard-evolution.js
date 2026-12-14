@@ -94,7 +94,7 @@ function addStyle(){if($('fitProPlusStyle'))return;const st=document.createEleme
 '@media print{body *{visibility:hidden!important}#fitProPlus,#fitProPlus *{visibility:visible!important}#fitProPlus{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;background:white!important;color:black!important}#fitProPlus .p2-card,#fitProPlus .p2-item{background:white!important;color:black!important;border:1px solid #bbb!important}#fitProPlus .p2-muted{color:#333!important}#fitProPlus button,#fitProPlus select,#fitProPlus textarea{display:none!important}}';
 document.head.appendChild(st)}
 function render(){
- if($('fitProPlus'))return;
+ $('fitProPlus')?.remove();
  const host=$('fitnessUpgrade')||$('evolutionDashboard')||$('chartsPanel');
  if(!host)return;
  const s=read(),sets=parseSets(s),done=sets.filter(x=>x.done),weighted=done.filter(x=>x.weight!=null&&x.reps!=null);
@@ -160,6 +160,7 @@ function render(){
  $('fp2SaveRecovery').onclick=()=>{write({fitnessRecoveryCheck:{status:$('fp2Recovery').value,note:$('fp2Note').value,timestamp:Date.now()}});recoveryAdvice($('fp2Recovery').value);alert('Chequeo de recuperación guardado.')};
  $('fp2Print').onclick=()=>window.print();
 }
+document.addEventListener('change',e=>{if(e.target&&e.target.matches('[data-f]')){setTimeout(()=>render(),0)}});
 function start(){if(!$('fitnessUpgrade')&&!$('evolutionDashboard')&&!$('chartsPanel'))return;addStyle();render()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
