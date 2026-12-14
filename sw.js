@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-progreso-fitness-v12-load-comparison';
+const CACHE_NAME = 'mi-progreso-fitness-v13-warmup-stretch';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
