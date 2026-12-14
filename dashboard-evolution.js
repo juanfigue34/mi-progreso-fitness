@@ -20,12 +20,45 @@ function getBody(s){return (s.body||[]).map(x=>num(x.weight)).filter(x=>x!=null)
 function getMeasures(s){return (s.measures||[]).filter(x=>num(x.waist)!=null).map(x=>num(x.waist))}
 function getDoneDays(s){const keys=new Set();const logs=[...(s.history||[]).map(x=>x.logs||{}),s.logs||{}];logs.forEach(obj=>Object.entries(obj).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v&&v.done)keys.add(m[1]+'_'+m[2]);}));return keys.size}
 function coachAdvice(s){
- const logs=s.logs||{},routines=s.routines||[];let completed=0,weighted=0,low=0,high=0;
- Object.values(logs).forEach(v=>{if(v&&v.done)completed++;const w=num(v&&v.w),r=num(v&&v.r);if(w!=null&&r!=null&&r>0){weighted++;if(r>=12&&v.effort!=='limit'&&v.effort!=='hard')high++;if(r<8)low++;}});
- if(!weighted)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y series completadas. Con varias sesiones podremos detectar tendencias y sugerir ajustes con más fundamento.'};
- if(low>=2)return {kind:'warn',title:'Prioriza técnica y recuperación',body:'Hay series registradas con menos de 8 repeticiones. No aumentes la carga automáticamente; revisa esfuerzo, descanso y técnica. Si aparece dolor, detén el ejercicio.'};
- if(high>=2)return {kind:'good',title:'Posible momento de progresar',body:'Hay varias series con 12 o más repeticiones registradas. Si completaste el rango previsto con técnica estable, sin dolor y dejando 1–3 repeticiones en reserva durante al menos dos sesiones, podrías probar el incremento mínimo disponible.'};
- return {kind:'info',title:'Mantén la carga y consolida',body:'Los registros todavía no justifican un aumento claro. Repite la carga, busca completar el rango previsto con técnica estable y registra cómo te sentiste.'};
+ const snapshots=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{}}));
+ snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{}});
+ const byExercise=new Map();
+ let validSets=0;
+ snapshots.forEach((snap,weekIndex)=>{
+  Object.entries(snap.logs).forEach(([key,v])=>{
+   const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);
+   if(!m||!v||!v.done)return;
+   const w=num(v.w),r=num(v.r);
+   if(w==null||r==null||r<=0)return;
+   validSets++;
+   const exercise=m[2]+'_'+m[3],session=weekIndex+'_'+m[2];
+   if(!byExercise.has(exercise))byExercise.set(exercise,new Map());
+   const sessions=byExercise.get(exercise);
+   if(!sessions.has(session))sessions.set(session,[]);
+   sessions.get(session).push({weight:w,reps:r,effort:String(v.effort||'')});
+  });
+ });
+ const recentSets=[];
+ byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
+ const lowReps=recentSets.filter(x=>x.reps<8).length;
+ const hardSets=recentSets.filter(x=>x.effort==='hard').length;
+ const limitSets=recentSets.filter(x=>x.effort==='limit').length;
+ if(!validSets)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y marca las series completadas. El entrenador necesita varias sesiones registradas para recomendar cambios con fundamento.'};
+ const recovery=s.fitnessRecoveryCheck||{};
+ const fatigue=Number(recovery.fatigue)||0,days=Number(recovery.fatigueDays)||0,rest=Number(recovery.restHours??48);
+ if(recovery.painDuring==='yes'||recovery.status==='pain'||recovery.status==='fatigue'||fatigue>=7||days>=3||rest<24)
+  return {kind:'warn',title:'Prioriza recuperación y seguridad',body:'El chequeo más reciente indica dolor, fatiga o poco descanso. No aumentes cargas ahora. Evita los movimientos dolorosos y ajusta o pospón la sesión si tu técnica está afectada.'};
+ if(limitSets>0)return {kind:'warn',title:'Mantén la carga',body:'Hay series recientes registradas al límite (0–1 repeticiones en reserva). No conviene aumentar todavía; busca terminar las series con técnica estable y algo de margen.'};
+ if(hardSets>0)return {kind:'info',title:'Consolida antes de progresar',body:'Hay series exigidas (2–3 repeticiones en reserva). Mantén la carga hasta completar dos sesiones sólidas con esfuerzo cómodo.'};
+ if(lowReps>=2)return {kind:'info',title:'Revisa carga y rango de repeticiones',body:'Se registraron varias series por debajo de 8 repeticiones. No aumentes automáticamente; comprueba que la carga y la técnica sean adecuadas para el rango previsto.'};
+ let ready=0;
+ byExercise.forEach(sessions=>{
+  const ordered=Array.from(sessions.values());
+  const qualifies=session=>session.length>=2&&session.every(x=>x.reps>=12&&x.effort==='comfortable');
+  if(ordered.length>=2&&qualifies(ordered[ordered.length-1])&&qualifies(ordered[ordered.length-2]))ready++;
+ });
+ if(ready>0)return {kind:'good',title:'Hay ejercicios con progreso posible',body:ready+' ejercicio(s) cumplen los criterios en dos sesiones distintas: al menos 2 series, 12+ repeticiones y esfuerzo cómodo. Puedes probar el incremento mínimo disponible solo si mantienes técnica estable y no aparece dolor. La carga no se cambia automáticamente.'};
+ return {kind:'info',title:'Mantén la carga y consolida',body:'Todavía no hay dos sesiones consecutivas por ejercicio con al menos 2 series de 12+ repeticiones y esfuerzo cómodo. Repite la carga, registra el esfuerzo y prioriza una técnica estable antes de aumentar.'};
 }
 function init(){
  if(!$('chartsPanel')||$('fitnessUpgrade'))return;
