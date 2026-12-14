@@ -39,11 +39,12 @@ function coachAdvice(s){
   });
  });
  const recentSets=[];
- byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
+ let hasMultipleSessions=false;
+ byExercise.forEach(sessions=>{const ordered=Array.from(sessions.values());if(ordered.length>=2)hasMultipleSessions=true;if(ordered.length)recentSets.push(...ordered[ordered.length-1]);});
  const lowReps=recentSets.filter(x=>x.reps<8).length;
  const hardSets=recentSets.filter(x=>x.effort==='hard').length;
  const limitSets=recentSets.filter(x=>x.effort==='limit').length;
- if(!validSets)return {kind:'info',title:'Aún faltan datos',body:'Registra peso, repeticiones y marca las series completadas. El entrenador necesita varias sesiones registradas para recomendar cambios con fundamento.'};
+ if(!validSets)return {kind:'info',title:'Faltan registros completos',body:'Todavía no encuentro series que tengan peso, repeticiones y estén marcadas como completadas. Comprueba esos tres datos en el ejercicio; no necesitas varias sesiones para recibir una primera orientación.'};
  const recovery=s.fitnessRecoveryCheck||{};
  const fatigue=Number(recovery.fatigue)||0,days=Number(recovery.fatigueDays)||0,rest=Number(recovery.restHours??48);
  if(recovery.painDuring==='yes'||recovery.status==='pain'||recovery.status==='fatigue'||fatigue>=7||days>=3||rest<24)
@@ -58,7 +59,11 @@ function coachAdvice(s){
   if(ordered.length>=2&&qualifies(ordered[ordered.length-1])&&qualifies(ordered[ordered.length-2]))ready++;
  });
  if(ready>0)return {kind:'good',title:'Hay ejercicios con progreso posible',body:ready+' ejercicio(s) cumplen los criterios en dos sesiones distintas: al menos 2 series, 12+ repeticiones y esfuerzo cómodo. Puedes probar el incremento mínimo disponible solo si mantienes técnica estable y no aparece dolor. La carga no se cambia automáticamente.'};
- return {kind:'info',title:'Mantén la carga y consolida',body:'Todavía no hay dos sesiones consecutivas por ejercicio con al menos 2 series de 12+ repeticiones y esfuerzo cómodo. Repite la carga, registra el esfuerzo y prioriza una técnica estable antes de aumentar.'};
+ if(!hasMultipleSessions){
+  const reps=recentSets.length?Math.round(recentSets.reduce((a,x)=>a+x.reps,0)/recentSets.length):0;
+  return {kind:'info',title:'Primera sesión analizada',body:'Ya puedo orientarte con este registro: '+recentSets.length+' serie(s) completada(s), '+reps+' repeticiones de media. Por ahora mantén la carga de cada ejercicio y busca mejorar las repeticiones o la técnica sin llegar al fallo. En sesiones posteriores compararé cada ejercicio por separado para evaluar una progresión.'};
+ }
+ return {kind:'info',title:'Mantén la carga y consolida',body:'Con los registros actuales, mantén la carga y prioriza técnica estable. Para recomendar un aumento necesito comprobar el rendimiento en más de una sesión; no es necesario esperar para recibir esta orientación inicial.'};
 }
 function init(){
  if(!$('chartsPanel')||$('fitnessUpgrade'))return;
