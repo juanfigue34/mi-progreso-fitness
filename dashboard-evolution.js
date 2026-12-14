@@ -104,23 +104,34 @@ function render(){
  weighted.forEach(x=>{const k=x.day+'_'+x.exercise;(byExercise[k]||(byExercise[k]=[])).push(x)});
  const routine=s.routines||[];
  const exerciseNames={};const strengthSelect=$('strengthExercise');if(strengthSelect)Array.from(strengthSelect.options).forEach(o=>{exerciseNames[o.value]=o.textContent});
+ const recoveryState=s.fitnessRecoveryCheck||{};
+ const recoveryFatigue=Number(recoveryState.fatigue)||0;
+ const recoveryDays=Number(recoveryState.fatigueDays)||0;
+ const recoveryHours=Number(recoveryState.restHours??48);
+ const recoveryBlocked=recoveryState.painDuring==='yes'||recoveryState.status==='pain'||recoveryState.status==='fatigue'||recoveryFatigue>=7||recoveryDays>=3||recoveryHours<24;
  const recommendations=Object.entries(byExercise).map(([k,arr])=>{
-   arr.sort((a,b)=>a.weekIndex-b.weekIndex||a.set-b.set);
-   const lastWeek=arr[arr.length-1].week;
-   const latest=arr.filter(x=>x.week===lastWeek);
+   arr.sort((a,b)=>a.weekIndex-b.weekIndex||a.day-b.day||a.set-b.set);
+   const sessions=new Map();
+   arr.forEach(x=>{const id=x.weekIndex+'_'+x.day;if(!sessions.has(id))sessions.set(id,[]);sessions.get(id).push(x)});
+   const orderedSessions=Array.from(sessions.values());
+   const latest=orderedSessions[orderedSessions.length-1]||[];
+   const previous=orderedSessions[orderedSessions.length-2]||[];
    const name=routine[Number(k.split('_')[0])]?.ex?.[Number(k.split('_')[1])]?.[0]||exerciseNames[k]||('Día '+(Number(k.split('_')[0])+1)+' · Ejercicio '+(Number(k.split('_')[1])+1));
-   const good=latest.length>=2&&latest.every(x=>x.reps>=12&&x.done);
+   const qualifies=session=>session.length>=2&&session.every(x=>x.done&&x.reps>=12&&x.effort==='comfortable');
+   const good=qualifies(latest)&&qualifies(previous);
    const latestWeight=avg(latest.map(x=>x.weight));
    const atLimit=latest.some(x=>x.effort==='limit');
    const hard=latest.some(x=>x.effort==='hard');
    let advice='Mantener carga';
-   let detail='Consolida el rango de repeticiones con técnica estable y sin dolor antes de aumentar.';
-   if(atLimit){advice='Mantener carga · esfuerzo máximo';detail='Has indicado que al menos una serie terminó al límite (0–1 repeticiones en reserva). No aumentes todavía. Mantén la carga y evita forzar repeticiones adicionales.'}
-   else if(hard){advice='Mantener carga · esfuerzo alto';detail='Has indicado que alguna serie terminó muy exigida (2–3 repeticiones en reserva). Consolida el rendimiento antes de aumentar.'}
-   else if(good&&latestWeight!=null&&latest.every(x=>x.effort==='comfortable'||x.effort==='')){advice='Posible aumento pequeño';detail='Has registrado al menos dos series de 12 o más repeticiones. Considera el incremento mínimo solo si mantienes técnica estable, sin dolor y con esfuerzo controlado.'}
+   let detail='Consolida las repeticiones con técnica estable. Para habilitar un aumento, registra al menos dos sesiones con 2 o más series de 12+ repeticiones y esfuerzo cómodo.';
+   let suggestedWeight=null;
+   if(recoveryBlocked){advice='Mantener carga · recuperación prioritaria';detail='El chequeo de recuperación indica dolor, fatiga o poco descanso. No aumentes la carga ahora; prioriza recuperarte y evita entrenar con dolor.'}
+   else if(atLimit){advice='Mantener carga · esfuerzo máximo';detail='Al menos una serie terminó al límite (0–1 repeticiones en reserva). No aumentes todavía; evita forzar repeticiones adicionales.'}
+   else if(hard){advice='Mantener carga · esfuerzo alto';detail='Alguna serie terminó muy exigida (2–3 repeticiones en reserva). Consolida el rendimiento antes de aumentar.'}
+   else if(good&&latestWeight!=null){suggestedWeight=Math.round(latestWeight*1.025*2)/2;if(suggestedWeight<=latestWeight)suggestedWeight=latestWeight+0.5;advice='Puedes probar '+fmt(suggestedWeight)+' kg';detail='Aumento orientativo del 2,5% desde '+fmt(latestWeight)+' kg, validado en dos sesiones con esfuerzo cómodo. Usa ese peso solo si existe ese incremento en la máquina, mantienes técnica limpia y no aparece dolor. Si el siguiente escalón disponible es mucho mayor, mantén la carga actual.'}
    const prevWeeks=Array.from(new Set(arr.map(x=>x.week))).slice(-3);
-   if(prevWeeks.length>=3){const recent=prevWeeks.map(w=>avg(arr.filter(x=>x.week===w).map(x=>x.weight))).filter(x=>x!=null);if(recent.length===3&&Math.max(...recent)-Math.min(...recent)<0.01){advice='Posible estancamiento';detail='La carga media no cambió en tres registros semanales. Revisa descanso, técnica, repeticiones y esfuerzo antes de modificar el plan.'}}
-   return {name,advice,detail,weight:latestWeight,sets:latest.length};
+   if(!recoveryBlocked&&!atLimit&&!hard&&prevWeeks.length>=3){const recent=prevWeeks.map(w=>avg(arr.filter(x=>x.week===w).map(x=>x.weight))).filter(x=>x!=null);if(recent.length===3&&Math.max(...recent)-Math.min(...recent)<0.01&&!good){advice='Revisar posible estancamiento';detail='La carga media no cambió en tres registros semanales. Revisa descanso, técnica, repeticiones y esfuerzo antes de modificar el plan.'}}
+   return {name,advice,detail,weight:latestWeight,sets:latest.length,suggestedWeight};
  }).slice(0,12);
  const body=(s.body||[]).filter(x=>num(x.weight)!=null).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
  const measures=(s.measures||[]).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
@@ -138,7 +149,7 @@ function render(){
  const restHours=Math.max(0,Number(recovery.restHours??48)||0);
  const painDuring=recovery.painDuring==='yes';
  const days=new Set(done.filter(x=>x.week===String(s.week||'')).map(x=>x.day)).size;
- const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga media reciente: '+fmt(x.weight)+' kg · '+x.sets+' series</div><strong>'+esc(x.advice)+'</strong><div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
+ const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga de la última sesión: '+fmt(x.weight)+' kg · '+x.sets+' series</div><strong>'+esc(x.advice)+'</strong><div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
  const root=document.createElement('section');root.id='fitProPlus';root.className='panel';
  root.innerHTML=
  '<h2>Rendimiento, progresión y recuperación</h2>'+
@@ -148,7 +159,7 @@ function render(){
  '<div class="p2-card"><b>'+fmt(tonnage,0)+' kg</b><div class="p2-muted">Volumen registrado (peso × repeticiones) en los datos disponibles</div></div>'+
  '<div class="p2-card"><b>'+weighted.length+'</b><div class="p2-muted">Series con peso y repeticiones registradas</div></div>'+
  '<div class="p2-card"><b>'+days+'</b><div class="p2-muted">Días entrenados esta semana</div></div></div>'+
- '<p class="p2-muted">La carga media sirve como referencia de intensidad externa. No calculamos porcentaje de 1RM ni esfuerzo interno porque la app todavía no registra RIR/RPE; por eso no recomendamos saltos automáticos.</p>'+
+ '<p class="p2-muted">El aumento sugerido es orientativo (2,5%) y solo aparece tras dos sesiones que cumplen los criterios. La aplicación no cambia tus pesos: comprueba que el incremento exista en tu máquina y que puedas mantener técnica estable, sin dolor.</p>'+
  '<h3>Progresión por ejercicio</h3><div class="p2-list">'+recommendationHtml+'</div>'+
  '<h3>Detección de estancamiento corporal</h3>'+
  '<div class="p2-card"><b>'+(plateau?'Peso relativamente estable':'Sin señal suficiente de estancamiento')+'</b><div class="p2-muted">'+(plateau?'Los últimos registros muestran poca variación durante al menos dos semanas. Revisa también medidas, adherencia y contexto.':'Se requieren al menos tres registros de peso distribuidos en 14 días para evaluar una tendencia sencilla.')+'</div></div>'+
