@@ -26,7 +26,7 @@ function coachAdvice(s){
  let validSets=0,lowReps=0,hardSets=0,limitSets=0;
  snapshots.forEach((snap,weekIndex)=>{
   Object.entries(snap.logs).forEach(([key,v])=>{
-   const m=key.match(/^(.+)_([0-4])_(\\d+)_(\\d+)$/);
+   const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);
    if(!m||!v||!v.done)return;
    const w=num(v.w),r=num(v.r);
    if(w==null||r==null||r<=0)return;
