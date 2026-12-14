@@ -132,7 +132,11 @@ function render(){
  const lastBody=body.slice(-4),bodySpan=lastBody.length>=3?(Number(lastBody[lastBody.length-1].timestamp)-Number(lastBody[0].timestamp))/86400000:0;
  const bodyRange=lastBody.length>=3?Math.max(...lastBody.map(x=>Number(x.weight)))-Math.min(...lastBody.map(x=>Number(x.weight))):null;
  const plateau=bodyRange!=null&&bodySpan>=14&&bodyRange<=0.4;
- const recovery=s.fitnessRecoveryCheck||{status:'normal',note:''};
+ const recovery=s.fitnessRecoveryCheck||{status:'normal',note:'',fatigue:0,fatigueDays:0,painDuring:'no',restHours:48};
+ const fatigueLevel=Math.max(0,Math.min(10,Number(recovery.fatigue)||0));
+ const fatigueDays=Math.max(0,Number(recovery.fatigueDays)||0);
+ const restHours=Math.max(0,Number(recovery.restHours??48)||0);
+ const painDuring=recovery.painDuring==='yes';
  const days=new Set(done.filter(x=>x.week===String(s.week||'')).map(x=>x.day)).size;
  const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga media reciente: '+fmt(x.weight)+' kg · '+x.sets+' series</div><strong>'+esc(x.advice)+'</strong><div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
  const root=document.createElement('section');root.id='fitProPlus';root.className='panel';
@@ -152,16 +156,20 @@ function render(){
  '<div class="p2-card"><b>'+(bodyDelta==null?'Sin datos':(bodyDelta>0?'+':'')+fmt(bodyDelta)+' kg')+'</b><div class="p2-muted">Cambio de promedio de peso: mes actual vs. anterior</div></div>'+
  '<div class="p2-card"><b>'+(waistDelta==null?'Sin datos':(waistDelta>0?'+':'')+fmt(waistDelta)+' cm')+'</b><div class="p2-muted">Cambio de promedio de cintura: mes actual vs. anterior</div></div></div>'+
  '<p class="p2-muted">Comparación disponible cuando hay registros en ambos meses. Las fotografías guardadas se mantienen en tu galería privada del navegador; esta versión no las envía ni las combina automáticamente.</p>'+
- '<h3>Chequeo de recuperación</h3><label class="p2-muted" for="fp2Recovery">¿Cómo te sientes hoy?</label>'+
- '<select id="fp2Recovery"><option value="normal" '+(recovery.status==='normal'?'selected':'')+'>Me siento recuperado</option><option value="fatigue" '+(recovery.status==='fatigue'?'selected':'')+'>Cansancio / fatiga</option><option value="pain" '+(recovery.status==='pain'?'selected':'')+'>Tengo dolor o molestia</option></select>'+
- '<label class="p2-muted" for="fp2Note">Nota opcional</label><textarea id="fp2Note" rows="2" placeholder="Describe cómo te sientes">'+esc(recovery.note||'')+'</textarea>'+
+ '<h3>Chequeo de recuperación muscular</h3><p class="p2-muted">Registra cómo llegas a la sesión. Estos datos son orientativos y no sustituyen una evaluación profesional.</p>'+
+ '<label class="p2-muted" for="fp2Fatigue">Fatiga general (0 = ninguna, 10 = extrema)</label><input id="fp2Fatigue" type="number" min="0" max="10" step="1" value="'+fatigueLevel+'">'+
+ '<label class="p2-muted" for="fp2FatigueDays">¿Cuántos días llevas con esa fatiga?</label><input id="fp2FatigueDays" type="number" min="0" max="30" step="1" value="'+fatigueDays+'">'+
+ '<label class="p2-muted" for="fp2Pain">¿Sentiste dolor durante el ejercicio?</label><select id="fp2Pain"><option value="no" '+(!painDuring?'selected':'')+'>No</option><option value="yes" '+(painDuring?'selected':'')+'>Sí</option></select>'+
+ '<label class="p2-muted" for="fp2Rest">Horas desde tu última sesión de entrenamiento</label><input id="fp2Rest" type="number" min="0" max="336" step="1" value="'+restHours+'">'+
+ '<label class="p2-muted" for="fp2Recovery">Estado general de recuperación</label><select id="fp2Recovery"><option value="normal" '+(recovery.status==='normal'?'selected':'')+'>Me siento recuperado</option><option value="fatigue" '+(recovery.status==='fatigue'?'selected':'')+'>Todavía cansado</option><option value="pain" '+(recovery.status==='pain'?'selected':'')+'>Tengo molestias</option></select>'+
+ '<label class="p2-muted" for="fp2Note">Nota opcional (zona afectada o ejercicio)</label><textarea id="fp2Note" rows="2" placeholder="Ej. molestia en hombro al hacer press">'+esc(recovery.note||'')+'</textarea>'+
  '<button class="primary" id="fp2SaveRecovery">Guardar chequeo</button><div id="fp2RecoveryAdvice" class="p2-item p2-muted"></div>'+
  '<h3>Informe mensual</h3><p class="p2-muted">Abre la vista de impresión del navegador y selecciona “Guardar como PDF”.</p><button class="secondary" id="fp2Print">Generar informe / Guardar PDF</button>';
  host.insertAdjacentElement('afterend',root);
- function recoveryAdvice(status){const box=$('fp2RecoveryAdvice');if(!box)return;if(status==='pain'){box.innerHTML='<strong class="p2-warn">No fuerces el ejercicio doloroso.</strong><br>Detén el movimiento que provoca dolor y evita aumentar cargas. Si el dolor persiste, empeora o limita tus actividades, consulta a un profesional de salud.'}else if(status==='fatigue'){box.innerHTML='<strong class="p2-warn">Prioriza recuperación.</strong><br>Considera bajar intensidad o tomar descanso. No progreses la carga hoy si la fatiga afecta tu técnica.'}else{box.innerHTML='<strong class="p2-ok">Recuperación reportada como buena.</strong><br>Entrena según tu planificación y progresa solo si cumples los criterios técnicos del ejercicio.'}}
- recoveryAdvice(recovery.status);
- $('fp2Recovery').onchange=e=>recoveryAdvice(e.target.value);
- $('fp2SaveRecovery').onclick=()=>{write({fitnessRecoveryCheck:{status:$('fp2Recovery').value,note:$('fp2Note').value,timestamp:Date.now()}});recoveryAdvice($('fp2Recovery').value);alert('Chequeo de recuperación guardado.')};
+ function recoveryAdvice(){const box=$('fp2RecoveryAdvice');if(!box)return;const pain=$('fp2Pain').value==='yes',fatigue=Number($('fp2Fatigue').value)||0,days=Number($('fp2FatigueDays').value)||0,rest=Number($('fp2Rest').value)||0,status=$('fp2Recovery').value;if(pain||status==='pain'){box.innerHTML='<strong class="p2-warn">Prioriza la seguridad.</strong><br>Evita el ejercicio o movimiento que produjo dolor y no aumentes la carga. Si el dolor persiste, empeora o limita tus actividades, consulta a un profesional de salud.'}else if(fatigue>=7||days>=3||status==='fatigue'){box.innerHTML='<strong class="p2-warn">Fatiga elevada o persistente.</strong><br>Considera descanso o una sesión más suave. No progreses cargas si la fatiga altera tu técnica.'}else if(rest<24){box.innerHTML='<strong class="p2-warn">Poco tiempo desde la última sesión.</strong><br>Si vas a entrenar los mismos músculos, considera darles más recuperación o trabajar otro grupo muscular. Ajusta según cómo te sientas.'}else{box.innerHTML='<strong class="p2-ok">Sin alertas importantes según lo registrado.</strong><br>Entrena con técnica controlada y ajusta la sesión si aparece dolor o fatiga.'}}
+ ['fp2Recovery','fp2Pain','fp2Fatigue','fp2FatigueDays','fp2Rest'].forEach(id=>$(id).addEventListener('input',recoveryAdvice));
+ recoveryAdvice();
+ $('fp2SaveRecovery').onclick=()=>{const fatigue=Math.max(0,Math.min(10,Number($('fp2Fatigue').value)||0)),fatigueDays=Math.max(0,Math.min(30,Number($('fp2FatigueDays').value)||0)),restHours=Math.max(0,Math.min(336,Number($('fp2Rest').value)||0));write({fitnessRecoveryCheck:{status:$('fp2Recovery').value,fatigue,fatigueDays,painDuring:$('fp2Pain').value,restHours,note:$('fp2Note').value,timestamp:Date.now()}});recoveryAdvice();alert('Chequeo de recuperación guardado.')};
  $('fp2Print').onclick=()=>window.print();
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.matches('[data-f]')){setTimeout(()=>render(),0)}});
