@@ -63,3 +63,103 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+
+/* Mi Progreso Fitness — análisis avanzado de rendimiento y recuperación V2.
+   Complemento aditivo: no modifica rutinas, registros ni la clave principal. */
+(function(){
+'use strict';
+const KEY='miProgresoFitness_v1';
+const $=id=>document.getElementById(id);
+const num=v=>v!==''&&v!=null&&Number.isFinite(Number(v))?Number(v):null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+function write(p){const s=read();Object.keys(p).forEach(k=>s[k]=p[k]);localStorage.setItem(KEY,JSON.stringify(s));return s}
+function snapshots(s){const a=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{}}));a.push({week:String(s.week||'Actual'),logs:s.logs||{}});return a}
+function parseSets(s){const out=[];snapshots(s).forEach((snap,wi)=>Object.entries(snap.logs).forEach(([key,v])=>{const m=key.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(!m||!v)return;const w=num(v.w),r=num(v.r);out.push({week:snap.week,weekIndex:wi,day:Number(m[2]),exercise:Number(m[3]),set:Number(m[4]),weight:w,reps:r,done:!!v.done});}));return out}
+function monthKey(t){const d=new Date(Number(t)||0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function avg(a){const x=a.filter(v=>v!=null&&Number.isFinite(v));return x.length?x.reduce((p,c)=>p+c,0)/x.length:null}
+function fmt(v,d=1){return v==null?'—':Number(v).toFixed(d)}
+function addStyle(){if($('fitProPlusStyle'))return;const st=document.createElement('style');st.id='fitProPlusStyle';st.textContent=
+'#fitProPlus .p2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}'+
+'#fitProPlus .p2-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}'+
+'#fitProPlus .p2-card b{display:block;font-size:17px;margin-bottom:5px}'+
+'#fitProPlus .p2-muted{color:var(--muted);font-size:12px;line-height:1.5}'+
+'#fitProPlus .p2-list{display:grid;gap:8px;margin:10px 0}'+
+'#fitProPlus .p2-item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px}'+
+'#fitProPlus select,#fitProPlus textarea{width:100%;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}'+
+'#fitProPlus button{margin-top:8px}'+
+'#fitProPlus .p2-ok{color:#72ddb0}#fitProPlus .p2-warn{color:#ffd080}'+
+'@media(max-width:390px){#fitProPlus .p2-grid{grid-template-columns:1fr}}'+
+'@media print{body *{visibility:hidden!important}#fitProPlus,#fitProPlus *{visibility:visible!important}#fitProPlus{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;background:white!important;color:black!important}#fitProPlus .p2-card,#fitProPlus .p2-item{background:white!important;color:black!important;border:1px solid #bbb!important}#fitProPlus .p2-muted{color:#333!important}#fitProPlus button,#fitProPlus select,#fitProPlus textarea{display:none!important}}';
+document.head.appendChild(st)}
+function render(){
+ if($('fitProPlus'))return;
+ const host=$('fitnessUpgrade')||$('evolutionDashboard')||$('chartsPanel');
+ if(!host)return;
+ const s=read(),sets=parseSets(s),done=sets.filter(x=>x.done),weighted=done.filter(x=>x.weight!=null&&x.reps!=null);
+ const tonnage=weighted.reduce((a,x)=>a+x.weight*x.reps,0);
+ const weekSetCount=done.filter(x=>x.week===String(s.week||'')).length;
+ const byExercise={};
+ weighted.forEach(x=>{const k=x.day+'_'+x.exercise;(byExercise[k]||(byExercise[k]=[])).push(x)});
+ const routine=s.routines||[];
+ const exerciseNames={};const strengthSelect=$('strengthExercise');if(strengthSelect)Array.from(strengthSelect.options).forEach(o=>{exerciseNames[o.value]=o.textContent});
+ const recommendations=Object.entries(byExercise).map(([k,arr])=>{
+   arr.sort((a,b)=>a.weekIndex-b.weekIndex||a.set-b.set);
+   const lastWeek=arr[arr.length-1].week;
+   const latest=arr.filter(x=>x.week===lastWeek);
+   const name=routine[Number(k.split('_')[0])]?.ex?.[Number(k.split('_')[1])]?.[0]||exerciseNames[k]||('Día '+(Number(k.split('_')[0])+1)+' · Ejercicio '+(Number(k.split('_')[1])+1));
+   const good=latest.length>=2&&latest.every(x=>x.reps>=12&&x.done);
+   const latestWeight=avg(latest.map(x=>x.weight));
+   let advice='Mantener carga';
+   let detail='Consolida el rango de repeticiones con técnica estable y sin dolor antes de aumentar.';
+   if(good&&latestWeight!=null){advice='Posible aumento pequeño';detail='Has registrado al menos dos series de 12 o más repeticiones. Si el objetivo del ejercicio lo permite y mantienes 1–3 repeticiones en reserva, considera el incremento mínimo disponible.'}
+   const prevWeeks=Array.from(new Set(arr.map(x=>x.week))).slice(-3);
+   if(prevWeeks.length>=3){const recent=prevWeeks.map(w=>avg(arr.filter(x=>x.week===w).map(x=>x.weight))).filter(x=>x!=null);if(recent.length===3&&Math.max(...recent)-Math.min(...recent)<0.01){advice='Posible estancamiento';detail='La carga media no cambió en tres registros semanales. Revisa descanso, técnica, repeticiones y esfuerzo antes de modificar el plan.'}}
+   return {name,advice,detail,weight:latestWeight,sets:latest.length};
+ }).slice(0,12);
+ const body=(s.body||[]).filter(x=>num(x.weight)!=null).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
+ const measures=(s.measures||[]).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
+ const now=new Date(),cur=monthKey(now.getTime()),prev=monthKey(new Date(now.getFullYear(),now.getMonth()-1,1).getTime());
+ const currentBody=body.filter(x=>monthKey(x.timestamp)===cur),previousBody=body.filter(x=>monthKey(x.timestamp)===prev);
+ const currentMeasures=measures.filter(x=>monthKey(x.timestamp)===cur),previousMeasures=measures.filter(x=>monthKey(x.timestamp)===prev);
+ const bodyDelta=avg(currentBody.map(x=>num(x.weight)))!=null&&avg(previousBody.map(x=>num(x.weight)))!=null?avg(currentBody.map(x=>num(x.weight)))-avg(previousBody.map(x=>num(x.weight))):null;
+ const waistDelta=avg(currentMeasures.map(x=>num(x.waist)))!=null&&avg(previousMeasures.map(x=>num(x.waist)))!=null?avg(currentMeasures.map(x=>num(x.waist)))-avg(previousMeasures.map(x=>num(x.waist))):null;
+ const lastBody=body.slice(-4),bodySpan=lastBody.length>=3?(Number(lastBody[lastBody.length-1].timestamp)-Number(lastBody[0].timestamp))/86400000:0;
+ const bodyRange=lastBody.length>=3?Math.max(...lastBody.map(x=>Number(x.weight)))-Math.min(...lastBody.map(x=>Number(x.weight))):null;
+ const plateau=bodyRange!=null&&bodySpan>=14&&bodyRange<=0.4;
+ const recovery=s.fitnessRecoveryCheck||{status:'normal',note:''};
+ const days=new Set(done.filter(x=>x.week===String(s.week||'')).map(x=>x.day)).size;
+ const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga media reciente: '+fmt(x.weight)+' kg · '+x.sets+' series</div><strong>'+esc(x.advice)+'</strong><div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
+ const root=document.createElement('section');root.id='fitProPlus';root.className='panel';
+ root.innerHTML=
+ '<h2>Rendimiento, progresión y recuperación</h2>'+
+ '<p class="p2-muted">Análisis orientativo de tus registros. Las sugerencias no cambian tus cargas automáticamente.</p>'+
+ '<div class="p2-grid">'+
+ '<div class="p2-card"><b>'+weekSetCount+'</b><div class="p2-muted">Series completadas esta semana</div></div>'+
+ '<div class="p2-card"><b>'+fmt(tonnage,0)+' kg</b><div class="p2-muted">Volumen registrado (peso × repeticiones) en los datos disponibles</div></div>'+
+ '<div class="p2-card"><b>'+weighted.length+'</b><div class="p2-muted">Series con peso y repeticiones registradas</div></div>'+
+ '<div class="p2-card"><b>'+days+'</b><div class="p2-muted">Días entrenados esta semana</div></div></div>'+
+ '<p class="p2-muted">La carga media sirve como referencia de intensidad externa. No calculamos porcentaje de 1RM ni esfuerzo interno porque la app todavía no registra RIR/RPE; por eso no recomendamos saltos automáticos.</p>'+
+ '<h3>Progresión por ejercicio</h3><div class="p2-list">'+recommendationHtml+'</div>'+
+ '<h3>Detección de estancamiento corporal</h3>'+
+ '<div class="p2-card"><b>'+(plateau?'Peso relativamente estable':'Sin señal suficiente de estancamiento')+'</b><div class="p2-muted">'+(plateau?'Los últimos registros muestran poca variación durante al menos dos semanas. Revisa también medidas, adherencia y contexto.':'Se requieren al menos tres registros de peso distribuidos en 14 días para evaluar una tendencia sencilla.')+'</div></div>'+
+ '<h3>Comparación mensual</h3><div class="p2-grid">'+
+ '<div class="p2-card"><b>'+(bodyDelta==null?'Sin datos':(bodyDelta>0?'+':'')+fmt(bodyDelta)+' kg')+'</b><div class="p2-muted">Cambio de promedio de peso: mes actual vs. anterior</div></div>'+
+ '<div class="p2-card"><b>'+(waistDelta==null?'Sin datos':(waistDelta>0?'+':'')+fmt(waistDelta)+' cm')+'</b><div class="p2-muted">Cambio de promedio de cintura: mes actual vs. anterior</div></div></div>'+
+ '<p class="p2-muted">Comparación disponible cuando hay registros en ambos meses. Las fotografías guardadas se mantienen en tu galería privada del navegador; esta versión no las envía ni las combina automáticamente.</p>'+
+ '<h3>Chequeo de recuperación</h3><label class="p2-muted" for="fp2Recovery">¿Cómo te sientes hoy?</label>'+
+ '<select id="fp2Recovery"><option value="normal" '+(recovery.status==='normal'?'selected':'')+'>Me siento recuperado</option><option value="fatigue" '+(recovery.status==='fatigue'?'selected':'')+'>Cansancio / fatiga</option><option value="pain" '+(recovery.status==='pain'?'selected':'')+'>Tengo dolor o molestia</option></select>'+
+ '<label class="p2-muted" for="fp2Note">Nota opcional</label><textarea id="fp2Note" rows="2" placeholder="Describe cómo te sientes">'+esc(recovery.note||'')+'</textarea>'+
+ '<button class="primary" id="fp2SaveRecovery">Guardar chequeo</button><div id="fp2RecoveryAdvice" class="p2-item p2-muted"></div>'+
+ '<h3>Informe mensual</h3><p class="p2-muted">Abre la vista de impresión del navegador y selecciona “Guardar como PDF”.</p><button class="secondary" id="fp2Print">Generar informe / Guardar PDF</button>';
+ host.insertAdjacentElement('afterend',root);
+ function recoveryAdvice(status){const box=$('fp2RecoveryAdvice');if(!box)return;if(status==='pain'){box.innerHTML='<strong class="p2-warn">No fuerces el ejercicio doloroso.</strong><br>Detén el movimiento que provoca dolor y evita aumentar cargas. Si el dolor persiste, empeora o limita tus actividades, consulta a un profesional de salud.'}else if(status==='fatigue'){box.innerHTML='<strong class="p2-warn">Prioriza recuperación.</strong><br>Considera bajar intensidad o tomar descanso. No progreses la carga hoy si la fatiga afecta tu técnica.'}else{box.innerHTML='<strong class="p2-ok">Recuperación reportada como buena.</strong><br>Entrena según tu planificación y progresa solo si cumples los criterios técnicos del ejercicio.'}}
+ recoveryAdvice(recovery.status);
+ $('fp2Recovery').onchange=e=>recoveryAdvice(e.target.value);
+ $('fp2SaveRecovery').onclick=()=>{write({fitnessRecoveryCheck:{status:$('fp2Recovery').value,note:$('fp2Note').value,timestamp:Date.now()}});recoveryAdvice($('fp2Recovery').value);alert('Chequeo de recuperación guardado.')};
+ $('fp2Print').onclick=()=>window.print();
+}
+function start(){if(!$('fitnessUpgrade')&&!$('evolutionDashboard')&&!$('chartsPanel'))return;addStyle();render()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
