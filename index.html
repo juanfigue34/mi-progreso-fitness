@@ -21,7 +21,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 .chart-wrap{width:100%;overflow:hidden;margin-top:12px}.chart{width:100%;height:auto;display:block;background:#0b1422;border:1px solid var(--line);border-radius:12px}.chart-grid{stroke:#29384c;stroke-width:1}.chart-line{fill:none;stroke:#35c58a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart-dot{fill:#78aaff;stroke:#0b1422;stroke-width:2}.chart-label{fill:#a8b5c7;font-size:10px}.chart-value{fill:#f4f7fb;font-size:11px;font-weight:700}.chart-controls{display:flex;gap:8px;align-items:center;margin-top:10px}.chart-controls select{flex:1;min-width:0;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px}.edit-btn{font-size:12px;padding:8px 10px;white-space:nowrap}.measure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.measure-grid label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}.measure-actions{display:flex;gap:8px}.measure-actions button{flex:1}
 .media-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.media-actions button,.media-actions a{display:inline-block;text-decoration:none;text-align:center;border-radius:9px;padding:9px 11px;background:#263b55;color:#f4f7fb;font-size:12px;font-weight:700}.media-actions a.video{background:#6b2934}.media-actions button.image{background:#254c47}.exercise-detail{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:12px}.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 12px 12px;padding:17px;width:100%;max-width:620px;max-height:85vh;overflow:auto}.modal select{width:100%;padding:12px;border-radius:9px;background:#0b1422;color:var(--txt);border:1px solid var(--line);margin:7px 0 12px;font-size:15px}.choice{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--txt)}.choice small{display:block;margin-top:4px}
 .image-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.media-player{width:100%;max-height:360px;border-radius:12px;background:#000;margin-top:12px}.media-illustration{width:100%;height:auto;display:block;background:#f4f7fb;border-radius:12px;margin-top:12px}.media-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.media-toolbar button{flex:1}.image-card{background:#0b1422;border:1px solid var(--line);border-radius:12px;overflow:hidden}.image-card img{display:block;width:100%;height:170px;object-fit:contain;background:#fff}.image-card p{font-size:11px;color:var(--muted);padding:8px;margin:0;line-height:1.35}.image-card a{color:#9ec3ff}.media-note{font-size:12px;color:var(--muted);line-height:1.45}
-.guide-illustration{width:100%;max-width:260px;height:170px;margin:10px auto 4px;border-radius:12px;background-color:#f4f7fb;background-size:300% 300%;background-repeat:no-repeat;border:1px solid var(--line)}
+.guide-illustration{display:block;width:100%;max-width:220px;height:150px;object-fit:contain;margin:10px auto 4px;border-radius:12px;background:#f4f7fb;border:1px solid var(--line)}
 </style>
 </head>
 <body><main>
@@ -112,18 +112,19 @@ function guideInstructions(label,kind){
 
 function guideIllustration(label){
  const t=String(label||'').toLowerCase();
- let p=null;
- if(/caminata|marcha suave|bicicleta/.test(t))p=[0,0];
- else if(/círculos de hombros|movilidad de hombros/.test(t))p=[50,0];
- else if(/movilidad de cadera|cadera de pie/.test(t))p=[100,0];
- else if(/tobillos|rodillas/.test(t))p=[0,50];
- else if(/retracción escapular|activación escapular/.test(t))p=[50,50];
- else if(/rotación torácica|movilidad torácica/.test(t))p=[100,50];
- else if(/pectoral en marco|pecho en marco/.test(t))p=[0,100];
- else if(/tríceps.*cabeza|tríceps suave por encima/.test(t))p=[50,100];
- else if(/hombros cruzando|hombro cruzando|brazo frente al pecho/.test(t))p=[100,100];
- if(!p||!window.FITNESS_GUIDE_ATLAS)return '';
- return '<div class="guide-illustration" role="img" aria-label="Ilustración de '+label+'" style="background-image:url(\''+window.FITNESS_GUIDE_ATLAS+'\');background-position:'+p[0]+'% '+p[1]+'%"></div>';
+ let key='';
+ if(/caminata|marcha suave|bicicleta/.test(t))key='march';
+ else if(/círculos de hombros|movilidad de hombros/.test(t))key='shoulder_circles';
+ else if(/movilidad de cadera|cadera de pie/.test(t))key='supported_hip_mobility';
+ else if(/tobillos|rodillas/.test(t))key='ankle_circles';
+ else if(/retracción escapular|activación escapular/.test(t))key='scapular_retraction';
+ else if(/rotación torácica|movilidad torácica/.test(t))key='thoracic_rotation';
+ else if(/pectoral en marco|pecho en marco/.test(t))key='doorway_chest';
+ else if(/tríceps.*cabeza|tríceps suave por encima/.test(t))key='overhead_triceps';
+ else if(/hombros cruzando|hombro cruzando|brazo frente al pecho/.test(t))key='cross_body_shoulder';
+ const src=window.FITNESS_GUIDE_IMAGES&&window.FITNESS_GUIDE_IMAGES[key];
+ if(!src)return '';
+ return '<img class="guide-illustration" src="'+src+'" alt="Ilustración de '+label+'" loading="lazy">';
 }
 
 function sessionGuide(focus,kind){
