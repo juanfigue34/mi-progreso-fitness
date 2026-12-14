@@ -91,7 +91,7 @@ function addStyle(){if($('fitProPlusStyle'))return;const st=document.createEleme
 '#fitProPlus button{margin-top:8px}'+
 '#fitProPlus .p2-ok{color:#72ddb0}#fitProPlus .p2-warn{color:#ffd080}'+
 '@media(max-width:390px){#fitProPlus .p2-grid{grid-template-columns:1fr}}'+
-'@media print{body>*:not(#fitProPlus){display:none!important}#fitProPlus{display:block!important;background:white!important;color:black!important}#fitProPlus .p2-card,#fitProPlus .p2-item{background:white!important;color:black!important;border:1px solid #bbb!important}#fitProPlus .p2-muted{color:#333!important}#fitProPlus button,#fitProPlus select,#fitProPlus textarea{display:none!important}}';
+'@media print{body *{visibility:hidden!important}#fitProPlus,#fitProPlus *{visibility:visible!important}#fitProPlus{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;background:white!important;color:black!important}#fitProPlus .p2-card,#fitProPlus .p2-item{background:white!important;color:black!important;border:1px solid #bbb!important}#fitProPlus .p2-muted{color:#333!important}#fitProPlus button,#fitProPlus select,#fitProPlus textarea{display:none!important}}';
 document.head.appendChild(st)}
 function render(){
  if($('fitProPlus'))return;
