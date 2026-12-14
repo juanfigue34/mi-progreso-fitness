@@ -58,7 +58,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 <section class="panel" id="monthlyWorkoutPanel"><h2>Resumen mensual de entrenamientos</h2><p class="muted" style="font-size:12px">Ejercicios registrados, series, repeticiones y volumen de trabajo.</p><div id="monthlyWorkoutSummary" class="muted">Aún no hay entrenamientos registrados.</div></section>
 <footer>Entrena sin dolor. Por tu antecedente lumbar, evita ejercicios que provoquen síntomas y solicita orientación profesional para progresar cargas. La rutina es una base ajustable, no una indicación médica.</footer>
 </main>
-<script src="./guide-images.js?v=15"></script>
+<script src="./guide-images.js?v=16"></script>
 <script>
 const baseRoutines=[
 {day:"Lunes",focus:"Pecho y tríceps",ex:[["Press de pecho en máquina",3,"10–12"],["Press inclinado en máquina",3,"10–12"],["Aperturas en máquina",3,"12–15"],["Extensión de tríceps en polea",3,"12"],["Elevaciones laterales",3,"15"]]},
@@ -113,8 +113,9 @@ function guideInstructions(label,kind){
 function guideIllustration(label){
  const t=String(label||'').toLowerCase();
  let key='';
+ // Asignar solo ilustraciones que representan el movimiento descrito.
  if(/caminata|marcha suave|bicicleta/.test(t))key='march';
- else if(/círculos de hombros|movilidad de hombros/.test(t))key='shoulder_circles';
+ else if(/círculos de hombros|movilidad de hombros|movilidad de brazos/.test(t))key='shoulder_circles';
  else if(/movilidad de cadera|cadera de pie/.test(t))key='supported_hip_mobility';
  else if(/tobillos|rodillas/.test(t))key='ankle_circles';
  else if(/retracción escapular|activación escapular/.test(t))key='scapular_retraction';
