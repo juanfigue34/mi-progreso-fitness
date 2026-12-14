@@ -15,9 +15,9 @@ async function loadProfile(user){
  const {data,error}=await supabase.from("profiles").select("email,role,status,onboarding").eq("id",user.id).single();
  if(error)throw error;return data;
 }
-async function cloudSave(data){
- if(!currentUser)return;
- const {error}=await supabase.from("fitness_data").upsert({user_id:currentUser.id,data,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+async function cloudSave(data,uid=currentUser?.id){
+ if(!uid)return;
+ const {error}=await supabase.from("fitness_data").upsert({user_id:uid,data,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  if(error)console.error("No se pudo sincronizar el progreso:",error.message);
 }
 window.mpfCloudSave=data=>{clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudSave(data),700);};
@@ -26,10 +26,10 @@ async function loadFitness(uid,key){
  if(error)throw error;
  if(data?.data){localStorage.setItem(key,JSON.stringify(data.data));return;}
  const existing=localStorage.getItem(key);
- if(existing){await cloudSave(readLocal(key));return;}
+ if(existing){await cloudSave(readLocal(key),uid);return;}
  const legacy=localStorage.getItem(legacyKey);
  if(legacy && confirm("Encontramos registros antiguos guardados en este dispositivo. ¿Quieres importarlos a esta cuenta? Si el dispositivo era compartido, elige Cancelar para mantener los datos separados.")){
-   const old=readLocal(legacy);localStorage.setItem(key,JSON.stringify(old));await cloudSave(old);
+   const old=readLocal(legacy);localStorage.setItem(key,JSON.stringify(old));await cloudSave(old,uid);
  }
 }
 async function renderAdmin(){
@@ -50,8 +50,7 @@ async function changeStatus(id,status){
 async function startSession(user){
  currentUser=user;
  const key=setStorageKey(user.id);
- // If the active key changed, reload so the existing fitness app initializes from this user's private data.
- if(window.__mpfLoadedKey!==key){await loadFitness(user.id,key);location.reload();return;}
+ if(localStorage.getItem("mpf_loaded_uid")!==user.id){await loadFitness(user.id,key);localStorage.setItem("mpf_loaded_uid",user.id);location.reload();return;}
  const profile=await loadProfile(user);
  if(profile.status!=="approved"){
    showGate();say(profile.status==="rejected"?"Tu solicitud fue rechazada. Contacta al administrador.":"Tu cuenta está creada y pendiente de aprobación. Podrás entrar cuando el administrador la apruebe.");
@@ -69,10 +68,9 @@ async function boot(){
   if(localStorage.getItem("mpf_active_storage_key")!==key){
    localStorage.setItem("mpf_active_storage_key",key);
    await loadFitness(session.user.id,key);
-   window.__mpfLoadedKey=key;
+   localStorage.setItem("mpf_loaded_uid",session.user.id);
    location.reload();return;
   }
-  window.__mpfLoadedKey=key;
   await startSession(session.user);
  }else{showGate();say("Inicia sesión o crea tu cuenta para continuar.");}
 }
@@ -90,6 +88,6 @@ $("registerForm").addEventListener("submit",async e=>{
  if(data.session){try{await startSession(data.user)}catch(err){say("Cuenta creada, pero falta cargar el perfil: "+err.message);}}
  else say("Cuenta creada. Revisa tu correo para confirmar la dirección y luego inicia sesión. Tu acceso quedará pendiente de aprobación.");
 });
-$("logoutButton").addEventListener("click",async()=>{await supabase.auth.signOut();currentUser=null;localStorage.removeItem("mpf_active_storage_key");location.reload();});
+$("logoutButton").addEventListener("click",async()=>{await supabase.auth.signOut();currentUser=null;localStorage.removeItem("mpf_active_storage_key");localStorage.removeItem("mpf_loaded_uid");location.reload();});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){localStorage.removeItem("mpf_active_storage_key");showGate();}});
 boot().catch(err=>{showGate();say("No se pudo conectar con Supabase: "+err.message);});
