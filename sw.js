@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-progreso-fitness-v15-guide-illustrations';
+const CACHE_NAME = 'mi-progreso-fitness-v16-guide-illustrations';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
 const ASSETS = ['./', './index.html', './manifest.json', './guide-images.js'];
 
