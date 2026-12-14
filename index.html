@@ -81,8 +81,10 @@ function renderTabs(){document.getElementById("tabs").innerHTML=routines.map((r,
 
 function sessionGuide(focus,kind){
  const f=String(focus||'').toLowerCase();
- const isLeg=/pierna/.test(f), isBack=/espalda/.test(f), isChest=/pecho/.test(f), isShoulder=/hombro|brazo/.test(f);
- const warm=isLeg
+ const isCombo=/torso/.test(f), isLeg=/pierna/.test(f), isBack=/espalda/.test(f), isChest=/pecho/.test(f), isShoulder=/hombro|brazo/.test(f);
+ const warm=isCombo
+  ? ['Caminata o bicicleta suave: 3–4 min.','Movilidad de hombros, cadera y tobillos: 8–10 repeticiones.','Activación escapular y de cadera sin carga: 8 repeticiones.','1–2 series livianas del primer ejercicio.']
+  : isLeg
   ? ['Marcha suave o bicicleta: 3–4 min.','Movilidad de tobillos y rodillas: 10 repeticiones controladas.','Movilidad de cadera de pie, sin arquear la zona lumbar: 8 por lado.','2–3 series progresivas muy livianas del primer ejercicio.']
   : isBack
   ? ['Caminata o bicicleta suave: 3–4 min.','Círculos de hombros y retracción escapular: 10 repeticiones.','Rotación torácica suave, sin forzar la zona lumbar: 6 por lado.','1–2 series livianas de remo o jalón antes de la carga de trabajo.']
@@ -91,7 +93,9 @@ function sessionGuide(focus,kind){
   : isShoulder
   ? ['Caminata suave: 3 min.','Círculos de hombros pequeños y controlados: 10 repeticiones.','Rotación externa de hombros sin carga: 10 repeticiones.','1–2 series livianas del primer ejercicio.']
   : ['Caminata o bicicleta suave: 3–4 min.','Movilidad suave de hombros, cadera y tobillos: 8–10 repeticiones.','Activación específica sin carga: 1–2 series livianas.'];
- const stretch=isLeg
+ const stretch=isCombo
+  ? ['Cuádriceps y parte posterior del muslo con espalda neutra: 20 s por lado.','Pectoral en marco de puerta: 20–30 s.','Dorsal con apoyo, sin forzar la zona lumbar: 20–30 s.','Gemelos contra la pared: 20 s por lado.']
+  : isLeg
   ? ['Cuádriceps de pie con apoyo: 20–30 s por lado.','Parte posterior del muslo, con espalda neutra: 20–30 s por lado.','Gemelos contra la pared: 20–30 s por lado.','Glúteos sentado, solo si no molesta la espalda: 20 s por lado.']
   : isBack
   ? ['Dorsal con apoyo, manteniendo la espalda cómoda: 20–30 s.','Pecho en marco de puerta: 20–30 s.','Bíceps suave junto a la pared: 20 s por lado.','Movilidad torácica suave, sin forzar ni redondear la zona lumbar.']
