@@ -34,7 +34,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.5;margin:20px 4px}.hidden
 </section>
 <nav class="tabs" id="tabs"></nav>
 <section class="panel"><div class="row"><div><h2 id="dayTitle"></h2><div class="muted" id="dayFocus"></div></div><div class="eyebrow" id="dayCount"></div></div></section>
+<div id="sessionWarmup"></div>
 <div id="exerciseList"></div>
+<div id="sessionStretch"></div>
 <section class="panel"><h3>Notas de la sesión</h3><textarea id="notes" placeholder="Sensaciones, molestias o ajustes..."></textarea></section>
 <div class="actions"><button class="secondary" id="exportBtn">Exportar historial CSV</button><button class="secondary" id="resetBtn">Borrar registros</button></div>
 <section class="panel" id="backupPanel"><h2>Copia de seguridad</h2><p class="muted" style="font-size:12px">Guarda todos tus datos —entrenamientos, historial, medidas, objetivos, nutrición y planificación— en un archivo. Podrás restaurarlos en este u otro dispositivo.</p><div class="actions"><button class="primary" id="backupExportBtn">Descargar copia completa</button><button class="secondary" id="backupImportBtn">Restaurar copia</button></div><input id="backupFileInput" type="file" accept=".json,application/json" class="hidden"><p class="muted" style="font-size:11px;margin-bottom:0">La restauración reemplaza los datos actuales de esta aplicación. Descarga una copia antes de restaurar.</p></section>
@@ -76,7 +78,40 @@ let day=0;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderProgress();}
 function id(d,e,s){return `${state.week}_${d}_${e}_${s}`}
 function renderTabs(){document.getElementById("tabs").innerHTML=routines.map((r,i)=>`<button class="${i===day?'active':''}" data-day="${i}">${r.day.slice(0,3)}</button>`).join("");document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;render();});}
+
+function sessionGuide(focus,kind){
+ const f=String(focus||'').toLowerCase();
+ const isCombo=/torso/.test(f), isLeg=/pierna/.test(f), isBack=/espalda/.test(f), isChest=/pecho/.test(f), isShoulder=/hombro|brazo/.test(f);
+ const warm=isCombo
+  ? ['Caminata o bicicleta suave: 3–4 min.','Movilidad de hombros, cadera y tobillos: 8–10 repeticiones.','Activación escapular y de cadera sin carga: 8 repeticiones.','1–2 series livianas del primer ejercicio.']
+  : isLeg
+  ? ['Marcha suave o bicicleta: 3–4 min.','Movilidad de tobillos y rodillas: 10 repeticiones controladas.','Movilidad de cadera de pie, sin arquear la zona lumbar: 8 por lado.','2–3 series progresivas muy livianas del primer ejercicio.']
+  : isBack
+  ? ['Caminata o bicicleta suave: 3–4 min.','Círculos de hombros y retracción escapular: 10 repeticiones.','Rotación torácica suave, sin forzar la zona lumbar: 6 por lado.','1–2 series livianas de remo o jalón antes de la carga de trabajo.']
+  : isChest
+  ? ['Caminata o bicicleta suave: 3–4 min.','Círculos de hombros y movilidad de brazos: 10 repeticiones.','Apertura y cierre de brazos sin carga: 10 repeticiones.','1–2 series livianas de press antes de la carga de trabajo.']
+  : isShoulder
+  ? ['Caminata suave: 3 min.','Círculos de hombros pequeños y controlados: 10 repeticiones.','Rotación externa de hombros sin carga: 10 repeticiones.','1–2 series livianas del primer ejercicio.']
+  : ['Caminata o bicicleta suave: 3–4 min.','Movilidad suave de hombros, cadera y tobillos: 8–10 repeticiones.','Activación específica sin carga: 1–2 series livianas.'];
+ const stretch=isCombo
+  ? ['Cuádriceps y parte posterior del muslo con espalda neutra: 20 s por lado.','Pectoral en marco de puerta: 20–30 s.','Dorsal con apoyo, sin forzar la zona lumbar: 20–30 s.','Gemelos contra la pared: 20 s por lado.']
+  : isLeg
+  ? ['Cuádriceps de pie con apoyo: 20–30 s por lado.','Parte posterior del muslo, con espalda neutra: 20–30 s por lado.','Gemelos contra la pared: 20–30 s por lado.','Glúteos sentado, solo si no molesta la espalda: 20 s por lado.']
+  : isBack
+  ? ['Dorsal con apoyo, manteniendo la espalda cómoda: 20–30 s.','Pecho en marco de puerta: 20–30 s.','Bíceps suave junto a la pared: 20 s por lado.','Movilidad torácica suave, sin forzar ni redondear la zona lumbar.']
+  : isChest
+  ? ['Pectoral en marco de puerta: 20–30 s por lado.','Tríceps por encima de la cabeza, sin dolor: 20 s por lado.','Hombros cruzando el brazo frente al pecho: 20 s por lado.']
+  : isShoulder
+  ? ['Hombro cruzando el brazo frente al pecho: 20–30 s por lado.','Tríceps suave por encima de la cabeza: 20 s por lado.','Pectoral en marco de puerta: 20–30 s.']
+  : ['Estiramiento suave de los músculos trabajados: 20–30 s por zona.','Respiración lenta y caminata suave: 1–2 min.'];
+ const items=kind==='warm'?warm:stretch;
+ const heading=kind==='warm'?'Calentamiento (5–8 min)':'Estiramiento final (5–8 min)';
+ const intro=kind==='warm'?'Empieza suave y aumenta gradualmente la movilidad; las series livianas no cuentan como series de trabajo.':'Mantén cada posición sin rebotes y respira con normalidad; no busques dolor ni fuerces el rango.';
+ return '<section class="panel session-guide"><h2>'+heading+'</h2><p class="muted" style="font-size:12px">'+intro+'</p><ol>'+items.map(x=>'<li style="margin:7px 0;line-height:1.45">'+x+'</li>').join('')+'</ol><p class="muted" style="font-size:11px;margin-bottom:0">Si aparece dolor —especialmente lumbar— detén ese movimiento y omítelo. El calentamiento no debe fatigarte.</p></section>';
+}
+
 function render(){renderTabs();let r=routines[day];document.getElementById("dayTitle").textContent=r.day;document.getElementById("dayFocus").textContent=r.focus;document.getElementById("notes").value=state.notes[day]||"";document.getElementById("dayCount").textContent=`${r.ex.length} ejercicios`;
+document.getElementById("sessionWarmup").innerHTML=sessionGuide(r.focus,"warm");document.getElementById("sessionStretch").innerHTML=sessionGuide(r.focus,"stretch");
 document.getElementById("exerciseList").innerHTML=r.ex.map((ex,e)=>{let sets=Array.from({length:ex[1]},(_,s)=>{let v=state.logs[id(day,e,s)]||{};return `<div class="sets"><div class="setnum">${s+1}</div><div><label>Peso (kg)</label><input inputmode="decimal" type="number" step=".5" placeholder="—" value="${v.w??''}" data-e="${e}" data-s="${s}" data-f="w"></div><div><label>Reps</label><input inputmode="numeric" type="number" placeholder="${ex[2]}" value="${v.r??''}" data-e="${e}" data-s="${s}" data-f="r"></div><input type="checkbox" aria-label="Serie completada" ${v.done?'checked':''} data-e="${e}" data-s="${s}" data-f="done"><select class="effort-select" aria-label="Esfuerzo de la serie ${s+1}" data-e="${e}" data-s="${s}" data-f="effort"><option value="" ${!v.effort?'selected':''}>Esfuerzo: sin indicar</option><option value="comfortable" ${v.effort==='comfortable'?'selected':''}>Cómodo · 4+ reps en reserva</option><option value="hard" ${v.effort==='hard'?'selected':''}>Exigido · 2–3 en reserva</option><option value="limit" ${v.effort==='limit'?'selected':''}>Al límite · 0–1 en reserva</option></select></div>`}).join("");let done=Array.from({length:ex[1]},(_,s)=>state.logs[id(day,e,s)]?.done).every(Boolean);const info=exerciseInfo(ex[0],r.focus);return `<article class="exercise ${done?'done':''}"><div class="exercise-head"><div><h3>${e+1}. ${escapeHtml(ex[0])}</h3><small>${ex[1]} series · ${escapeHtml(ex[2])} repeticiones</small></div><div style="text-align:right"><button class="secondary edit-btn" data-edit-exercise="${e}">Editar / sustituir</button><div>${done?'✓':''}</div></div></div><div class="exercise-detail">${info}</div><div class="media-actions"><button class="image" data-show-images="${e}">▧ Ver imágenes</button><button class="video" data-show-video="${e}">▶ Ver video</button></div>${sets}</article>`}).join("");
 document.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("change",()=>{let k=id(day,+el.dataset.e,+el.dataset.s);state.logs[k]??={};state.logs[k][el.dataset.f]=el.type==="checkbox"?el.checked:el.value;save();renderCharts();if(el.type==="checkbox")render();}));
 document.querySelectorAll('[data-edit-exercise]').forEach(b=>b.onclick=()=>editExercise(+b.dataset.editExercise));
