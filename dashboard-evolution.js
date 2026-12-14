@@ -158,6 +158,9 @@ function render(){
    const qualifies=session=>session.length>=2&&session.every(x=>x.done&&x.reps>=12&&x.effort==='comfortable');
    const good=qualifies(latest)&&qualifies(previous);
    const latestWeight=avg(latest.map(x=>x.weight));
+   const latestReps=avg(latest.map(x=>x.reps));
+   const previousReps=avg(previous.map(x=>x.reps));
+   const repsChange=latestReps!=null&&previousReps!=null?latestReps-previousReps:null;
    const atLimit=latest.some(x=>x.effort==='limit');
    const hard=latest.some(x=>x.effort==='hard');
    let advice='Mantener carga';
@@ -169,7 +172,7 @@ function render(){
    else if(good&&latestWeight!=null){suggestedWeight=Math.round(latestWeight*1.025*2)/2;if(suggestedWeight<=latestWeight)suggestedWeight=latestWeight+0.5;advice='Puedes probar '+fmt(suggestedWeight)+' kg';detail='Aumento orientativo del 2,5% desde '+fmt(latestWeight)+' kg, validado en dos sesiones con esfuerzo cómodo. Usa ese peso solo si existe ese incremento en la máquina, mantienes técnica limpia y no aparece dolor. Si el siguiente escalón disponible es mucho mayor, mantén la carga actual.'}
    const prevWeeks=Array.from(new Set(arr.map(x=>x.week))).slice(-3);
    if(!recoveryBlocked&&!atLimit&&!hard&&prevWeeks.length>=3){const recent=prevWeeks.map(w=>avg(arr.filter(x=>x.week===w).map(x=>x.weight))).filter(x=>x!=null);if(recent.length===3&&Math.max(...recent)-Math.min(...recent)<0.01&&!good){advice='Revisar posible estancamiento';detail='La carga media no cambió en tres registros semanales. Revisa descanso, técnica, repeticiones y esfuerzo antes de modificar el plan.'}}
-   return {name,advice,detail,weight:latestWeight,sets:latest.length,suggestedWeight};
+   return {name,advice,detail,weight:latestWeight,sets:latest.length,suggestedWeight,latestReps,previousReps,repsChange};
  }).slice(0,12);
  const body=(s.body||[]).filter(x=>num(x.weight)!=null).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
  const measures=(s.measures||[]).slice().sort((a,b)=>(Number(a.timestamp)||0)-(Number(b.timestamp)||0));
@@ -187,7 +190,7 @@ function render(){
  const restHours=Math.max(0,Number(recovery.restHours??48)||0);
  const painDuring=recovery.painDuring==='yes';
  const days=new Set(done.filter(x=>x.week===String(s.week||'')).map(x=>x.day)).size;
- const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga de la última sesión: '+fmt(x.weight)+' kg · '+x.sets+' series</div><strong>'+esc(x.advice)+'</strong><div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
+ const recommendationHtml=recommendations.length?recommendations.map(x=>'<div class="p2-item"><b>'+esc(x.name)+'</b><div class="p2-muted">Carga actual: '+(x.weight==null?'—':fmt(x.weight)+' kg')+' · '+x.sets+' series</div><div class="p2-muted">Repeticiones medias: última sesión '+fmt(x.latestReps)+' · sesión anterior '+fmt(x.previousReps)+(x.repsChange==null?'':' · '+(x.repsChange>0?'+':'')+fmt(x.repsChange)+' reps')+'</div>'+(x.suggestedWeight!=null?'<strong class="p2-ok">Aumento orientativo: '+fmt(x.weight)+' kg → '+fmt(x.suggestedWeight)+' kg</strong>':'<strong>'+esc(x.advice)+'</strong>')+'<div class="p2-muted">'+esc(x.detail)+'</div></div>').join(''):'<p class="p2-muted">Registra peso, repeticiones y marca las series completadas para generar recomendaciones.</p>';
  const root=document.createElement('section');root.id='fitProPlus';root.className='panel';
  root.innerHTML=
  '<h2>Rendimiento, progresión y recuperación</h2>'+
