@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>v!==''&&v!=null&&Number.isFinite(Number(v))?Number(v):null;
 function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
-function write(patch){const s=read();Object.assign(s,patch);localStorage.setItem(KEY,JSON.stringify(s));return s;}
+function write(patch){const s=read();Object.assign(s,patch);localStorage.setItem(KEY,JSON.stringify(s));if(window.mpfCloudSave)window.mpfCloudSave(s);return s;}
 function dateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function panel(title,body){return `<section class="panel"><h2>${title}</h2>${body}</section>`}
 function addStyle(){if($('fitnessUpgradeStyle'))return;const st=document.createElement('style');st.id='fitnessUpgradeStyle';st.textContent=`

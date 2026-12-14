@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mi-progreso-fitness-v16-guide-illustrations';
+const CACHE_NAME = 'mi-progreso-fitness-v17-supabase-auth';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
-const ASSETS = ['./', './index.html', './manifest.json', './guide-images.js'];
+const ASSETS = ['./', './index.html', './manifest.json', './guide-images.js', './auth.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
