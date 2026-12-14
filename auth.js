@@ -49,12 +49,17 @@ async function changeStatus(id,status){
 }
 async function startSession(user){
  currentUser=user;
- const key=setStorageKey(user.id);
- if(localStorage.getItem("mpf_loaded_uid")!==user.id){await loadFitness(user.id,key);localStorage.setItem("mpf_loaded_uid",user.id);location.reload();return;}
+ // Verify approval before touching any account or legacy fitness data.
  const profile=await loadProfile(user);
  if(profile.status!=="approved"){
    showGate();say(profile.status==="rejected"?"Tu solicitud fue rechazada. Contacta al administrador.":"Tu cuenta está creada y pendiente de aprobación. Podrás entrar cuando el administrador la apruebe.");
    $("loginForm").hidden=true;$("registerDetails").hidden=true;$("logoutButton").hidden=false;return;
+ }
+ const key=setStorageKey(user.id);
+ if(localStorage.getItem("mpf_loaded_uid")!==user.id){
+   await loadFitness(user.id,key);
+   localStorage.setItem("mpf_loaded_uid",user.id);
+   location.reload();return;
  }
  showApp();say("Sesión iniciada: "+(profile.email||user.email));
  $("loginForm").hidden=true;$("registerDetails").hidden=true;$("logoutButton").hidden=false;
@@ -63,16 +68,8 @@ async function startSession(user){
 async function boot(){
  const {data:{session},error}=await supabase.auth.getSession();
  if(error)throw error;
- if(session){
-  const key="miProgresoFitness_user_"+session.user.id;
-  if(localStorage.getItem("mpf_active_storage_key")!==key){
-   localStorage.setItem("mpf_active_storage_key",key);
-   await loadFitness(session.user.id,key);
-   localStorage.setItem("mpf_loaded_uid",session.user.id);
-   location.reload();return;
-  }
-  await startSession(session.user);
- }else{showGate();say("Inicia sesión o crea tu cuenta para continuar.");}
+ if(session){await startSession(session.user);}
+ else{showGate();say("Inicia sesión o crea tu cuenta para continuar.");}
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();say("Ingresando…");
