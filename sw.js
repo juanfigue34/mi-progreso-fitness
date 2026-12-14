@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-progreso-fitness-v9-backup';
+const CACHE_NAME = 'mi-progreso-fitness-v10-coach-sessions';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
