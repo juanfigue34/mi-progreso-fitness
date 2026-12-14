@@ -103,11 +103,12 @@ function render(){
  const byExercise={};
  weighted.forEach(x=>{const k=x.day+'_'+x.exercise;(byExercise[k]||(byExercise[k]=[])).push(x)});
  const routine=s.routines||[];
+ const exerciseNames={};const strengthSelect=$('strengthExercise');if(strengthSelect)Array.from(strengthSelect.options).forEach(o=>{exerciseNames[o.value]=o.textContent});
  const recommendations=Object.entries(byExercise).map(([k,arr])=>{
    arr.sort((a,b)=>a.weekIndex-b.weekIndex||a.set-b.set);
    const lastWeek=arr[arr.length-1].week;
    const latest=arr.filter(x=>x.week===lastWeek);
-   const name=routine[Number(k.split('_')[0])]?.ex?.[Number(k.split('_')[1])]?.[0]||('Día '+(Number(k.split('_')[0])+1)+' · Ejercicio '+(Number(k.split('_')[1])+1));
+   const name=routine[Number(k.split('_')[0])]?.ex?.[Number(k.split('_')[1])]?.[0]||exerciseNames[k]||('Día '+(Number(k.split('_')[0])+1)+' · Ejercicio '+(Number(k.split('_')[1])+1));
    const good=latest.length>=2&&latest.every(x=>x.reps>=12&&x.done);
    const latestWeight=avg(latest.map(x=>x.weight));
    let advice='Mantener carga';
@@ -139,6 +140,7 @@ function render(){
  '<div class="p2-card"><b>'+fmt(tonnage,0)+' kg</b><div class="p2-muted">Volumen registrado (peso × repeticiones) en los datos disponibles</div></div>'+
  '<div class="p2-card"><b>'+weighted.length+'</b><div class="p2-muted">Series con peso y repeticiones registradas</div></div>'+
  '<div class="p2-card"><b>'+days+'</b><div class="p2-muted">Días entrenados esta semana</div></div></div>'+
+ '<p class="p2-muted">La carga media sirve como referencia de intensidad externa. No calculamos porcentaje de 1RM ni esfuerzo interno porque la app todavía no registra RIR/RPE; por eso no recomendamos saltos automáticos.</p>'+
  '<h3>Progresión por ejercicio</h3><div class="p2-list">'+recommendationHtml+'</div>'+
  '<h3>Detección de estancamiento corporal</h3>'+
  '<div class="p2-card"><b>'+(plateau?'Peso relativamente estable':'Sin señal suficiente de estancamiento')+'</b><div class="p2-muted">'+(plateau?'Los últimos registros muestran poca variación durante al menos dos semanas. Revisa también medidas, adherencia y contexto.':'Se requieren al menos tres registros de peso distribuidos en 14 días para evaluar una tendencia sencilla.')+'</div></div>'+
