@@ -20,8 +20,8 @@ function getBody(s){return (s.body||[]).map(x=>num(x.weight)).filter(x=>x!=null)
 function getMeasures(s){return (s.measures||[]).filter(x=>num(x.waist)!=null).map(x=>num(x.waist))}
 function getDoneDays(s){const keys=new Set();const logs=[...(s.history||[]).map(x=>x.logs||{}),s.logs||{}];logs.forEach(obj=>Object.entries(obj).forEach(([k,v])=>{const m=k.match(/^(.+)_([0-4])_(\d+)_(\d+)$/);if(m&&v&&v.done)keys.add(m[1]+'_'+m[2]);}));return keys.size}
 function coachAdvice(s){
- const snapshots=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{}}));
- snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{}});
+ const snapshots=(s.history||[]).map(x=>({week:String(x.week||''),logs:x.logs||{},routines:x.routines||s.routines||[]}));
+ snapshots.push({week:String(s.week||'Actual'),logs:s.logs||{},routines:s.routines||[]});
  const byExercise=new Map();
  let validSets=0;
  snapshots.forEach((snap,weekIndex)=>{
@@ -32,10 +32,12 @@ function coachAdvice(s){
    if(w==null||r==null||r<=0)return;
    validSets++;
    const exercise=m[2]+'_'+m[3],session=weekIndex+'_'+m[2];
+   const routine=snap.routines[Number(m[2])]||{};
+   const exerciseName=routine.ex?.[Number(m[3])]?.[0]||('Ejercicio '+(Number(m[3])+1));
    if(!byExercise.has(exercise))byExercise.set(exercise,new Map());
    const sessions=byExercise.get(exercise);
    if(!sessions.has(session))sessions.set(session,[]);
-   sessions.get(session).push({weight:w,reps:r,effort:String(v.effort||'')});
+   sessions.get(session).push({name:exerciseName,weight:w,reps:r,effort:String(v.effort||'')});
   });
  });
  const recentSets=[];
@@ -52,13 +54,18 @@ function coachAdvice(s){
  if(limitSets>0)return {kind:'warn',title:'Mantén la carga',body:'Hay series recientes registradas al límite (0–1 repeticiones en reserva). No conviene aumentar todavía; busca terminar las series con técnica estable y algo de margen.'};
  if(hardSets>0)return {kind:'info',title:'Consolida antes de progresar',body:'Hay series exigidas (2–3 repeticiones en reserva). Mantén la carga hasta completar dos sesiones sólidas con esfuerzo cómodo.'};
  if(lowReps>=2)return {kind:'info',title:'Revisa carga y rango de repeticiones',body:'Se registraron varias series por debajo de 8 repeticiones. No aumentes automáticamente; comprueba que la carga y la técnica sean adecuadas para el rango previsto.'};
- let ready=0;
+ const ready=[];
  byExercise.forEach(sessions=>{
   const ordered=Array.from(sessions.values());
   const qualifies=session=>session.length>=2&&session.every(x=>x.reps>=12&&x.effort==='comfortable');
-  if(ordered.length>=2&&qualifies(ordered[ordered.length-1])&&qualifies(ordered[ordered.length-2]))ready++;
+  if(ordered.length>=2&&qualifies(ordered[ordered.length-1])&&qualifies(ordered[ordered.length-2])){
+   const latest=ordered[ordered.length-1],current=latest.reduce((a,x)=>a+x.weight,0)/latest.length;
+   const increment=Math.min(2.5,Math.max(0.5,Math.round(current*0.10*2)/2));
+   const target=Math.round((current+increment)*2)/2;
+   ready.push({name:latest[0].name,current,target,increment});
+  }
  });
- if(ready>0)return {kind:'good',title:'Hay ejercicios con progreso posible',body:ready+' ejercicio(s) cumplen los criterios en dos sesiones distintas: al menos 2 series, 12+ repeticiones y esfuerzo cómodo. Puedes probar el incremento mínimo disponible solo si mantienes técnica estable y no aparece dolor. La carga no se cambia automáticamente.'};
+ if(ready.length){const details=ready.map(x=>x.name+': '+fmt(x.current)+' kg → probar '+fmt(x.target)+' kg (+'+fmt(x.increment)+' kg)').join('; ');return {kind:'good',title:'Aumento sugerido en ejercicios preparados',body:details+'. Se basa en dos sesiones consecutivas con al menos 2 series de 12+ repeticiones y esfuerzo cómodo. Usa el incremento más pequeño disponible en tu máquina; si altera la técnica o causa dolor, vuelve a la carga anterior. No se cambia automáticamente.'};}
  if(!hasMultipleSessions){
   const reps=recentSets.length?Math.round(recentSets.reduce((a,x)=>a+x.reps,0)/recentSets.length):0;
   return {kind:'info',title:'Primera sesión analizada',body:'Ya puedo orientarte con este registro: '+recentSets.length+' serie(s) completada(s), '+reps+' repeticiones de media. Por ahora mantén la carga de cada ejercicio y busca mejorar las repeticiones o la técnica sin llegar al fallo. En sesiones posteriores compararé cada ejercicio por separado para evaluar una progresión.'};
