@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-progreso-fitness-v17-supabase-auth';
+const CACHE_NAME = 'mi-progreso-fitness-v18-tabs';
 const APP_CACHE_PREFIX = 'mi-progreso-fitness-';
 const ASSETS = ['./', './index.html', './manifest.json', './guide-images.js', './auth.js'];
 
