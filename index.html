@@ -230,31 +230,35 @@ function exerciseDiagram(name){
  return `<svg class="media-illustration" viewBox="0 0 360 230" role="img" aria-label="Demostración ilustrada de ${escapeHtml(name)}: posición inicial y final">${head}${person(95,0)}${person(265,1)}${arrow}</svg><p class="media-note"><b>${escapeHtml(title)}.</b> ${escapeHtml(cue)} Es una guía visual simplificada; no sustituye una demostración profesional.</p>`;
 }
 async function loadWgerMedia(name){
- const search=mediaSearchName(name);
- if(Object.prototype.hasOwnProperty.call(wgerMediaCache,search))return wgerMediaCache[search];
- const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
- const variants=[search,name].filter((v,i,a)=>v&&a.indexOf(v)===i);
- let best=null,bestScore=0;
- for(const variant of variants){
-  const url='https://wger.de/api/v2/exerciseinfo/?language=2&limit=100&search='+encodeURIComponent(variant);
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
-  if(!response.ok)continue;
-  const data=await response.json();
-  const list=Array.isArray(data.results)?data.results:[];
-  const terms=norm(variant).split(' ').filter(x=>x.length>2);
-  for(const item of list){
-   const names=(item.translations||[]).map(t=>t.name||'').concat(item.name||'',(item.aliases||[]).map(a=>a.alias||a.name||'')).filter(Boolean);
-   const normalized=names.map(norm),hay=normalized.join(' ');
-   const score=terms.filter(t=>hay.split(' ').includes(t)).length;
-   const exact=normalized.some(n=>n===norm(variant));
-   const hasMedia=(item.images||[]).length||(item.videos||[]).length;
-   const weighted=score+(exact?3:0)+(hasMedia?1:0);
-   if(score>=Math.max(1,Math.ceil(terms.length*.5))&&weighted>bestScore){best=item;bestScore=weighted;}
+  const search=mediaSearchName(name);
+  const cacheKey=String(name||'').trim().toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(wgerMediaCache,cacheKey))return wgerMediaCache[cacheKey];
+  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim();
+  const variants=[search,name].filter((v,i,a)=>v&&a.indexOf(v)===i);
+  let candidates=[];
+  for(const variant of variants){
+    const url='https://wger.de/api/v2/exerciseinfo/?language=2&limit=100&search='+encodeURIComponent(variant);
+    const response=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!response.ok)continue;
+    const data=await response.json();
+    const terms=norm(variant).split(' ').filter(x=>x.length>2);
+    for(const item of (Array.isArray(data.results)?data.results:[])){
+      const names=(item.translations||[]).map(t=>t.name||'').concat(item.name||'',(item.aliases||[]).map(a=>a.alias||a.name||'')).filter(Boolean);
+      const normalized=names.map(norm);
+      const exact=normalized.some(n=>n===norm(variant));
+      const bestOverlap=Math.max(0,...normalized.map(n=>{
+        const words=new Set(n.split(' '));
+        return terms.length?terms.filter(t=>words.has(t)).length/terms.length:0;
+      }));
+      const mediaCount=(item.images||[]).length+(item.videos||[]).length;
+      // No mostrar resultados genéricos: al menos 80% de los términos deben coincidir.
+      if(exact||bestOverlap>=0.8)candidates.push({item,score:(exact?100:bestOverlap*10)+(mediaCount?1:0)});
+    }
   }
-  if(best&&bestScore>=terms.length+3)break;
- }
- wgerMediaCache[search]=best;
- return best;
+  candidates.sort((a,b)=>b.score-a.score);
+  const result=candidates[0]?.item||null;
+  wgerMediaCache[cacheKey]=result;
+  return result;
 }
 function mediaUrls(item,key){
  return [...new Set((item?.[key]||[]).map(x=>typeof x==='string'?x:(x.image||x.video||x.url||x.thumbnails?.original||x.thumbnails?.medium||'')).filter(Boolean).map(src=>{try{return new URL(src,'https://wger.de').href;}catch{return '';}}).filter(src=>/^https?:\/\//i.test(src)))];
