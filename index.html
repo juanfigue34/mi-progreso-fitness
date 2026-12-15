@@ -74,6 +74,13 @@ let KEY=localStorage.getItem("mpf_active_storage_key")||"miProgresoFitness_v1";
 let state=JSON.parse(localStorage.getItem(KEY)||'{"logs":{},"notes":{},"body":[],"week":"","history":[]}');
 state.history ??= []; state.body ??= []; state.measures ??= []; state.logs ??= {}; state.notes ??= {};
 const routines = state.routines || baseRoutines;
+// Normalizar el nombre genérico que pudo quedar guardado en el ejercicio 2 del lunes.
+// Se conserva el volumen, las repeticiones y todos los registros existentes.
+if(routines[0]?.ex?.[1] && /^(versi[oó]n con mancuernas?|press inclinado con mancuernas)$/i.test(String(routines[0].ex[1][0]).trim())){
+  routines[0].ex[1][0] = 'Press inclinado con mancuernas';
+  state.routines = routines;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
 const today=new Date(); const weekKey=`${today.getFullYear()}-W${Math.ceil((((today-new Date(today.getFullYear(),0,1))/86400000)+new Date(today.getFullYear(),0,1).getDay())/7)}`;
 if(state.week!==weekKey){
  if(state.week && Object.keys(state.logs).length) state.history.push({week:state.week,logs:state.logs,savedAt:new Date().toISOString(),routines:JSON.parse(JSON.stringify(routines))});
