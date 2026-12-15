@@ -74,12 +74,23 @@ let KEY=localStorage.getItem("mpf_active_storage_key")||"miProgresoFitness_v1";
 let state=JSON.parse(localStorage.getItem(KEY)||'{"logs":{},"notes":{},"body":[],"week":"","history":[]}');
 state.history ??= []; state.body ??= []; state.measures ??= []; state.logs ??= {}; state.notes ??= {};
 const routines = state.routines || baseRoutines;
-// Normalizar el nombre genérico que pudo quedar guardado en el ejercicio 2 del lunes.
-// Se conserva el volumen, las repeticiones y todos los registros existentes.
-if(routines[0]?.ex?.[1] && /^(versi[oó]n con mancuernas?|press inclinado con mancuernas)$/i.test(String(routines[0].ex[1][0]).trim())){
-  routines[0].ex[1][0] = 'Press inclinado con mancuernas';
+// El ejercicio 2 del lunes no debe mostrar etiquetas genéricas de variante.
+// Si la rutina guardada contiene una referencia a mancuerna/versión, usar el nombre
+// concreto de la variante, sin tocar series, repeticiones ni registros.
+let mondayExerciseNameFixed = false;
+if(routines[0]?.ex?.[1] && /mancuern|versi[oó]n/i.test(String(routines[0].ex[1][0]))){
+  if(routines[0].ex[1][0] !== 'Press inclinado con mancuernas'){
+    routines[0].ex[1][0] = 'Press inclinado con mancuernas';
+    mondayExerciseNameFixed = true;
+  }
+}
+if(mondayExerciseNameFixed){
   state.routines = routines;
   localStorage.setItem(KEY, JSON.stringify(state));
+  // Sincronizar también el nombre corregido con Supabase después de iniciar la sesión.
+  window.addEventListener('load', () => {
+    if(window.mpfCloudSave) window.mpfCloudSave(state);
+  }, {once:true});
 }
 const today=new Date(); const weekKey=`${today.getFullYear()}-W${Math.ceil((((today-new Date(today.getFullYear(),0,1))/86400000)+new Date(today.getFullYear(),0,1).getDay())/7)}`;
 if(state.week!==weekKey){
